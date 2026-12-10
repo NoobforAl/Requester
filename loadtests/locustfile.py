@@ -20,7 +20,7 @@ Environment variables (no credentials live in this file):
 * ``LOADTEST_READ_ONLY=1``: skip every task that writes (save toggle, create posting).
 
 Every request carries ``X-Request-ID: loadtest-<uuid>``, so the run can be found
-in Loki with ``| json | request_id=~"loadtest-.*"``.
+in the logs (the JSON field ``request_id`` starts with ``loadtest-``).
 """
 
 from __future__ import annotations

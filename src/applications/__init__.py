@@ -30,7 +30,6 @@ Depends on (this app imports)
 Used by (imports this app)
     candidates.form, candidates.views   Application model, ``summarize_application``
     employers.views                     Application model, report and status tasks
-    analytics.signals                   tombstones for Application and its events
     requester.admin                     sidebar badge (pending applications)
     tests/                              factories, fixtures, perf and benchmark data
 

@@ -3,8 +3,8 @@
 #   scheduler  Celery beat (job alerts)      db         MariaDB
 #   cache      Redis (cache + Celery broker) mailhog    catches outgoing mail
 #
-# Elasticsearch, Logstash and Kibana (analytics) are in docker-compose.analytics.yaml:
-# the app itself does not need them (`make analytics-up`, docs/analytics.md).
+# Prometheus metrics are an endpoint of `web` (/metrics, bearer token), not a container;
+# turn them off with PROMETHEUS_ENABLED=false (docs/observability.md).
 #
 # Secrets and per-machine settings come from a `.env` file next to this one
 # (see .env.example); nothing secret is written in this file.
@@ -40,9 +40,10 @@ x-app-env: &app-env
     LOG_FORMAT: "${LOG_FORMAT:-}"
     APP_ENVIRONMENT: "${APP_ENVIRONMENT:-production}"
     APP_VERSION: "${APP_VERSION:-}"
+    # /metrics: on by default, but it answers 404 until METRICS_TOKEN is set.
+    PROMETHEUS_ENABLED: "${PROMETHEUS_ENABLED:-true}"
+    METRICS_TOKEN: "${METRICS_TOKEN:-}"
     METRICS_ALLOWED_IPS: "${METRICS_ALLOWED_IPS:-}"
-    OTEL_TRACES_SAMPLER: "${OTEL_TRACES_SAMPLER:-}"
-    OTEL_PYTHON_DJANGO_EXCLUDED_URLS: "${OTEL_PYTHON_DJANGO_EXCLUDED_URLS:-}"
     SENTRY_DSN: "${SENTRY_DSN:-}"
     SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-}"
     SENTRY_TRACES_SAMPLE_RATE: "${SENTRY_TRACES_SAMPLE_RATE:-}"
@@ -82,6 +83,10 @@ services:
         environment:
             <<: *app-env
             SERVICE_NAME: "web" # `service` field of every log line
+            # Several gunicorn workers: share the metrics through files in this directory.
+            PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus-multiproc
+        tmpfs:
+            - /tmp/prometheus-multiproc # fresh on every container start
         depends_on: *app-deps
 
     tasks:
@@ -126,7 +131,7 @@ services:
             retries: 3
 
     db:
-        image: mariadb:11.4
+        image: mariadb:12.3
         container_name: requester_db
         restart: unless-stopped
         environment:
@@ -145,7 +150,7 @@ services:
             retries: 5
 
     cache:
-        image: redis:7.2.4
+        image: redis:8.12.2
         container_name: requester_cache
         restart: unless-stopped
         command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-requester-dev-redis}"]

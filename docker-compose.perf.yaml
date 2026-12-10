@@ -69,7 +69,7 @@ services:
     # One-shot load test (profile "perf-load"): `make perf-load`.
     loadtest:
         profiles: ["perf-load"]
-        image: locustio/locust:2.47.0
+        image: locustio/locust:2.48.0
         container_name: requester_loadtest
         command:
             - "-f"

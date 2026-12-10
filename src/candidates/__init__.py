@@ -7,7 +7,7 @@ What it is
 
 How it works
     models.py      ``Candidate`` (one-to-one with ``User``), ``SavedPosting``,
-                   ``JobAlert``, ``JobSearch`` (a recorded search, for analytics).
+                   ``JobAlert``, ``JobSearch`` (a recorded search, for stats).
     views.py       the portal pages; built on ``requester.portal`` (login, register,
                    access mixin shared with the employer side).
     form.py        login, registration, resume upload, profile, alert and job-filter
@@ -34,7 +34,6 @@ Depends on (this app imports)
 
 Used by (imports this app)
     applications        models.py (FK to ``Candidate``), tasks.py (``alerts``), commands
-    analytics.signals   tombstones for ``Candidate`` and ``JobSearch``
     requester.admin, tests/
 
 Dependency direction

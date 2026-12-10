@@ -1,8 +1,8 @@
-"""Observability: structured logs, request IDs, metrics, tracing, error reports.
+"""Observability: structured logs, request IDs, metrics, error reports.
 
 A plain package (no models), so it is not in INSTALLED_APPS. Each module can be
 imported on its own; nothing is re-exported here, so importing ``observability`` is
-free and callers import the module they need (``observability.tracing`` ...).
+free and callers import the module they need (``observability.sentry`` ...).
 Operations guide: docs/observability.md; log fields: docs/log-schema.md.
 
 Modules
@@ -16,18 +16,15 @@ Modules
                        module (requester/celery.py).
     metrics.py         ``metrics_view``: token-protected Prometheus export, plus the
                        gunicorn multiprocess helpers (gunicorn.conf.py).
-    tracing.py         OpenTelemetry setup (OTLP/HTTP to the collector, then Jaeger);
-                       ``setup_tracing`` is called from wsgi, asgi and Celery hooks.
     sentry.py          Sentry error reports; off while ``SENTRY_DSN`` is empty.
 
 Depends on (this package imports)
     No other project package. Only Django settings and third parties: structlog,
-    sentry-sdk, opentelemetry-*, prometheus_client, django-prometheus, Celery.
+    sentry-sdk, prometheus_client, django-prometheus, Celery.
 
 Used by (imports this package)
     requester.settings   logging_config, sentry
-    requester.wsgi, requester.asgi   tracing
-    requester.celery     celery_signals, tracing, sentry (inside worker hooks)
+    requester.celery     celery_signals, sentry (inside worker hooks)
     requester.urls       metrics
     gunicorn.conf.py     metrics helpers
 
@@ -36,6 +33,6 @@ Rules
       here: ``requester.settings`` imports this package while settings are still
       loading, so a back-import is circular.
     * Start-up order matters: settings call ``configure_structlog`` and
-      ``setup_sentry`` first, tracing starts per process (after the gunicorn or
-      Celery fork), and ``celery_signals`` is imported by ``requester/celery.py``.
+      ``setup_sentry`` first (Celery workers call it again after the fork), and
+      ``celery_signals`` is imported by ``requester/celery.py``.
 """

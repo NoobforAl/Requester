@@ -98,8 +98,6 @@ def test_structlog_lines_are_json_with_required_fields(log_output):
     assert line["environment"] == "test"
     assert line["version"] == "9.9.9"
     assert line["request_id"] is None
-    assert line["trace_id"] is None
-    assert line["span_id"] is None
 
 
 def test_stdlib_loggers_use_the_same_json_schema(log_output):
@@ -130,7 +128,6 @@ def test_django_request_records_drop_the_request_object(log_output, rf):
 def test_third_party_loggers_are_at_warning(log_output):
     logging.getLogger("httpx").info("noise")
     logging.getLogger("urllib3").info("noise")
-    logging.getLogger("elasticsearch").info("noise")
     logging.getLogger("httpx").warning("kept")
 
     assert [line["event"] for line in log_output()] == ["kept"]
@@ -157,25 +154,6 @@ def test_context_vars_and_exception_fields(log_output):
     assert "Traceback" in structlog_line["stack"]
     assert stdlib_line["exc_type"] == "KeyError"
     assert stdlib_line["request_id"] == "req-1"
-
-
-def test_trace_ids_come_from_the_current_otel_span(log_output):
-    from opentelemetry import trace  # noqa: PLC0415
-
-    context = trace.SpanContext(
-        trace_id=0x1234,
-        span_id=0xABCD,
-        is_remote=False,
-        trace_flags=trace.TraceFlags(1),
-    )
-    with trace.use_span(trace.NonRecordingSpan(context)):
-        structlog.get_logger("app.test").info("traced")
-
-    [line] = log_output()
-    assert line["trace_id"] == f"{0x1234:032x}"
-    assert len(line["trace_id"]) == 32
-    assert line["span_id"] == f"{0xABCD:016x}"
-    assert len(line["span_id"]) == 16
 
 
 def test_types_are_fixed(log_output):

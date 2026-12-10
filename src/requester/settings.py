@@ -98,10 +98,6 @@ else:
         }
     }
 
-# Analytics: Logstash copies the data to Elasticsearch, not Django (docs/analytics.md).
-# Delete tombstones (analytics.DeletedRow) are kept this long, then removed.
-DELETED_ROW_RETENTION_DAYS = int(os.environ.get("DELETED_ROW_RETENTION_DAYS") or 7)
-
 # Cache: Redis when configured, local memory otherwise.
 REDIS_URL = os.environ.get("REDIS_URL", "")
 if REDIS_URL:
@@ -139,9 +135,6 @@ CELERY_TASK_ALWAYS_EAGER = not CELERY_BROKER_URL
 CELERY_TASK_EAGER_PROPAGATES = False
 # Keep Django's LOGGING (JSON) in workers instead of Celery's own handlers.
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
-# Task events for celery-exporter (the worker also runs with -E).
-CELERY_WORKER_SEND_TASK_EVENTS = True
-CELERY_TASK_SEND_SENT_EVENT = True
 # Prefork children. Celery's default is os.cpu_count(), which counts the host's CPUs
 # inside a container: 8 children in a 0.5-CPU, 512 MB container nearly ran out of
 # memory. At least 2, because the AI summaries mostly wait on the network.
@@ -165,10 +158,6 @@ CELERY_BEAT_SCHEDULE = {
     "purge-old-job-searches": {
         "task": "candidates.tasks.purge_old_searches",
         "schedule": crontab(hour=2, minute=15),
-    },
-    "purge-old-deleted-rows": {
-        "task": "analytics.tasks.purge_deleted_rows",
-        "schedule": crontab(hour=2, minute=30),
     },
 }
 
@@ -199,7 +188,6 @@ INSTALLED_APPS = [
     "employers",
     "candidates",
     "applications",
-    "analytics",
     "django_extensions",
     # Admin theme: must come before django.contrib.admin (its templates win).
     "unfold",

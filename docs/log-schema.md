@@ -7,7 +7,7 @@ lives in `src/observability/logging_config.py` (processors, redaction),
 
 Every process (gunicorn `web`, Celery `tasks`, Celery beat `scheduler`) writes
 **one JSON object per line to stdout**. structlog calls and plain stdlib loggers
-(Django, Celery, gunicorn, httpx, Elasticsearch, ...) go through the same
+(Django, Celery, gunicorn, httpx, ...) go through the same
 processor chain, so they share every field below. With `LOG_FORMAT=console`
 (the default when `DEBUG` is on) the same fields are rendered for humans
 instead; JSON and plain text are never mixed in one stream.
@@ -15,7 +15,7 @@ instead; JSON and plain text are never mixed in one stream.
 Example:
 
 ```json
-{"event": "http_request", "method": "GET", "path": "candidates/jobs/<int:pk>/", "status_code": 200, "duration_ms": 12.48, "user_id": 7, "client_ip": "172.18.0.1", "request_id": "verify-123", "level": "info", "logger": "observability.middleware", "timestamp": "2026-11-23T09:15:02.481Z", "service": "web", "environment": "production", "version": "0.1.0", "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736", "span_id": "00f067aa0ba902b7"}
+{"event": "http_request", "method": "GET", "path": "candidates/jobs/<int:pk>/", "status_code": 200, "duration_ms": 12.48, "user_id": 7, "client_ip": "172.18.0.1", "request_id": "verify-123", "level": "info", "logger": "observability.middleware", "timestamp": "2026-11-23T09:15:02.481Z", "service": "web", "environment": "production", "version": "0.1.0"}
 ```
 
 ## Fields
@@ -30,8 +30,6 @@ Example:
 | `version` | string, env `APP_VERSION` (default `0.1.0`) | always | `"0.1.0"` |
 | `logger` | string, logger name | always | `"applications.tasks"` |
 | `request_id` | string or null | always; set inside a request and inside a Celery task (propagated from the request that queued it) | `"9f1c0d6e2b8a4f7e9d3c5b1a0e2f4d6c"` |
-| `trace_id` | string (32 hex) or null | always; null when OTel is off or there is no active span | `"4bf92f3577b34da6a3ce929d0e0e4736"` |
-| `span_id` | string (16 hex) or null | always; null like `trace_id` | `"00f067aa0ba902b7"` |
 | `user_id` | int or null | `http_request` lines, and any line logged inside a view after authentication | `7` |
 | `method` | string | `http_request`, `http_request_failed` | `"POST"` |
 | `path` | string, the **route template** (`resolver_match.route`), never the raw URL; `"<unmatched>"` when no route matched (404) | `http_request`, `http_request_failed` | `"candidates/jobs/<int:pk>/"` |
@@ -122,45 +120,24 @@ To search for one user's address: compute the hash locally,
 `python -c "import hashlib;print(hashlib.sha256(b'sara@example.com').hexdigest()[:12])"`,
 then query `|= "sha256:<hash>"`.
 
-## Loki labels
+## Searching the logs
 
-Vector (`monitoring/vector/vector.yaml`) sends the lines of `requester_web`,
-`requester_tasks` and `requester_scheduler` to Loki with **only** these labels:
-`level`, `service`, `environment`. Lines that are not JSON are kept with
-`level="unknown"` and `event="unparsed_line"`. High-cardinality fields
-(`request_id`, `user_id`, `trace_id`, `path`, ...) stay in the line; use `| json`.
+Every line is JSON, so `jq` is enough on a small server:
 
-## LogQL examples
-
-```logql
+```bash
 # Everything for one request, across web and Celery
-{service=~".+"} | json | request_id="verify-123"
+docker compose logs --no-log-prefix web tasks | jq -c 'select(.request_id == "verify-123")'
 
-# Errors of the web service in production
-{service="web", environment="production", level="error"}
-
-# Error rate per service
-sum by (service) (rate({level=~"error|critical"}[5m]))
-
-# Top error events in the last hour
-topk(10, sum by (event) (count_over_time({level=~"error|critical"} | json event="event" [1h])))
+# Errors
+docker compose logs --no-log-prefix web tasks scheduler | jq -c 'select(.level == "error" or .level == "critical")'
 
 # Slow requests
-{service="web"} | json | event="http_request" | duration_ms > 500
-
-# p95 latency per route
-quantile_over_time(0.95, {service="web"} | json | event="http_request" | unwrap duration_ms | __error__="" [5m]) by (path)
-
-# 5xx responses per route
-sum by (path) (count_over_time({service="web"} | json | event="http_request" | status_code >= 500 [15m]))
+docker compose logs --no-log-prefix web | jq -c 'select(.event == "http_request" and .duration_ms > 500)'
 
 # Everything one user did (user_id is only on request lines)
-{service="web"} | json | user_id=7
-
-# Lines Vector could not parse as JSON
-{level="unknown"}
+docker compose logs --no-log-prefix web | jq -c 'select(.user_id == 7)'
 ```
 
-In Grafana, the `trace_id` value of a line links to the trace in Jaeger (Loki
-datasource `derivedFields`). The "Requester / Logs" dashboard has a
-`request_id` text box that drives the "Follow one request" panel.
+If you ship the lines to Loki, Elasticsearch or a similar store, keep
+high-cardinality fields (`request_id`, `user_id`, `path`) out of index labels and
+filter on them after parsing the JSON.

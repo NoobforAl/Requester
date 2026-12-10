@@ -11,7 +11,6 @@ requires-python = "==3.12.*"
 dependencies = [
     "django>=6.1,<6.2",
     "django-extensions>=4.1",
-    # client 9 matches the Elasticsearch 9.x server in compose
     "celery>=5.5",
     "redis>=8.2",
     "httpx>=0.27",
@@ -24,15 +23,7 @@ dependencies = [
     "pdfplumber>=0.11",
     "structlog==26.1.0",
     "django-prometheus==2.4.0",
-    "sentry-sdk==2.75.0",
-    "opentelemetry-api==1.45.2",
-    "opentelemetry-sdk==1.45.2",
-    "opentelemetry-exporter-otlp-proto-http==1.45.2",
-    "opentelemetry-instrumentation-django==0.66b2",
-    "opentelemetry-instrumentation-mysqlclient==0.66b2",
-    "opentelemetry-instrumentation-redis==0.66b2",
-    "opentelemetry-instrumentation-httpx==0.66b2",
-    "opentelemetry-instrumentation-celery==0.66b2",
+    "sentry-sdk==3.0.2",
     "django-unfold>=0.110.1",
 ]
 
@@ -56,9 +47,9 @@ dev = [
     "pip-audit>=2.7",
     "polib>=1.2.0",
     "pytest-benchmark==5.3.1",
-    "django-debug-toolbar==8.0.0",
+    "django-debug-toolbar==9.0.0",
     "django-silk==5.6.0",
-    "faker==40.63.0",
+    "faker==40.69.0",
     "celery-types>=0.26.0",
 ]
 # Needs the native Graphviz headers (graphviz-dev); install with `uv sync --group diagram`.
@@ -66,7 +57,7 @@ diagram = [
     "pygraphviz>=1.14",
 ]
 loadtest = [
-    "locust==2.47.0",
+    "locust==2.48.0",
 ]
 
 [tool.uv]
@@ -141,7 +132,7 @@ paths = ["src"]
 exclude = ["migrations/"]
 min_confidence = 80
 # pytest fixture arguments, Django command/signature parameters
-ignore_names = ["db", "options", "filename", "args", "kwargs", "sender", "a", "k", "no_ai", "legacy_tables", "translated", "signed_in", "search_cache", "clean_cache", "default_choices"]
+ignore_names = ["db", "options", "filename", "args", "kwargs", "sender", "a", "k", "no_ai", "legacy_tables", "translated", "signed_in", "search_cache", "clean_cache", "default_choices", "model_admin"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "requester.settings_test"

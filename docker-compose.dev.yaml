@@ -26,3 +26,31 @@ services:
     scheduler:
         build: *dev-build
         environment: *dev-env
+
+    # --- optional live traffic (profile "loadgen", started by `make dev-all`) ---
+    # Logs in with the seed_demo_data accounts, which exist only on this dev stack.
+    # Never point this at a real deployment.
+    loadgen:
+        profiles: ["loadgen"]
+        image: locustio/locust:2.48.0
+        container_name: requester_loadgen
+        restart: unless-stopped
+        command:
+            - "-f"
+            - "/mnt/loadtests/locustfile.py"
+            - "--host=http://web:8000"
+            - "--headless"
+            - "--users=${LOADGEN_USERS:-5}"
+            - "--spawn-rate=1"
+            - "--only-summary"
+        environment:
+            LOADTEST_ALLOW_HOST: "web"
+            LOADTEST_CANDIDATE_USERNAME: "worker1"
+            LOADTEST_CANDIDATE_PASSWORD: "password123" # public dev-only demo password
+            LOADTEST_EMPLOYER_USERNAME: "alice"
+            LOADTEST_EMPLOYER_PASSWORD: "password123"
+        volumes:
+            - ./loadtests:/mnt/loadtests:ro
+        depends_on:
+            web:
+                condition: service_healthy

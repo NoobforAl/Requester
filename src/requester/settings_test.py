@@ -15,8 +15,6 @@ for _name in (
     "SILK_ENABLED",
     "PROMETHEUS_ENABLED",
     "PROMETHEUS_MULTIPROC_DIR",
-    "OTEL_ENABLED",
-    "OTEL_TRACES_SAMPLER",
     "SENTRY_DSN",
 ):
     os.environ.pop(_name, None)

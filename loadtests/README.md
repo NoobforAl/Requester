@@ -13,7 +13,7 @@ Locust scenarios that drive the server-rendered candidate and employer portals t
 | `AnonymousUser` | 1 | Opens the home page and both login pages. |
 
 - Request names use templates (`/candidates/jobs/[id]/`, `/candidates/jobs/?q=[q]`), so stats are not split by id.
-- Every request sends `X-Request-ID: loadtest-<uuid>`. The request-ID middleware keeps it, so the run can be found in Loki.
+- Every request sends `X-Request-ID: loadtest-<uuid>`. The request-ID middleware keeps it, so the run can be found in the logs (`grep loadtest-`).
 - A request fails when it returns HTTP 4xx/5xx, when it lands on the login page (a session was lost), or when a form POST does not redirect (the form was rejected).
 - Timings for a POST include the redirect that follows it, because Locust follows redirects. A login takes about 0.7 s on a dev machine because of the password hash. That is expected.
 
@@ -73,9 +73,9 @@ make perf-bench                               # pytest benchmarks inside the cap
 make perf-down
 ```
 
-To measure what the job-list caches bring (search results and job cards, see `src/candidates/job_cache.py`), run once with them off and once with them on: `JOB_SEARCH_CACHE_SECONDS=0 JOB_CARD_CACHE_SECONDS=0 make perf-load`, then `make perf-load`. Compare the two runs against each other, not against an older run: a stack that has just started (Elasticsearch still settling, cold workers) is slower everywhere, including pages the change does not touch.
+To measure what the job-list caches bring (search results and job cards, see `src/candidates/job_cache.py`), run once with them off and once with them on: `JOB_SEARCH_CACHE_SECONDS=0 JOB_CARD_CACHE_SECONDS=0 make perf-load`, then `make perf-load`. Compare the two runs against each other, not against an older run: a stack that has just started (cold workers, empty caches) is slower everywhere, including pages the change does not touch.
 
-Watch the caps while it runs with `docker stats`. On this stack the web container is CPU-bound: MariaDB, Redis and Elasticsearch stay mostly idle, so CPU time per request in Django (mostly template and form rendering) is what limits throughput. The first ~30 s are slow by design: every simulated user signs in, and one PBKDF2 password check costs about 265 ms of CPU.
+Watch the caps while it runs with `docker stats`. On this stack the web container is CPU-bound: MariaDB and Redis stay mostly idle, so CPU time per request in Django (mostly template and form rendering) is what limits throughput. The first ~30 s are slow by design: every simulated user signs in, and one PBKDF2 password check costs about 265 ms of CPU.
 
 ### Staging, with the web UI on port 8089
 
@@ -99,27 +99,21 @@ uv run --group loadtest locust -f loadtests/locustfile.py --master --host https:
 uv run --group loadtest locust -f loadtests/locustfile.py --worker --master-host <master-ip>
 ```
 
-## Read the results in Grafana and Loki
+## Read the results
 
-- **Prometheus/Grafana**: watch the Django dashboards (request rate, latency percentiles by view, 5xx rate, DB query time) for the time window of the run.
-- **Loki** (Grafana, Explore): `request_id` is a field inside the JSON log line, not a label, so filter it after `| json`:
+- **Logs:** `request_id` is a field of the JSON log line, so the run is easy to pull out of the container logs:
 
-  ```logql
-  {service="web"} | json | request_id=~"loadtest-.*"
+  ```bash
+  docker compose logs --no-log-prefix web | jq -c 'select((.request_id // "") | startswith("loadtest-"))'
   ```
 
   The slowest load-test requests:
 
-  ```logql
-  {service="web"} | json | request_id=~"loadtest-.*" | duration_ms > 500
+  ```bash
+  docker compose logs --no-log-prefix web | jq -c 'select((.request_id // "") | startswith("loadtest-") and .duration_ms > 500)'
   ```
 
-  p95 latency by route:
-
-  ```logql
-  quantile_over_time(0.95, {service="web"} | json | request_id=~"loadtest-.*" | unwrap duration_ms [1m]) by (path)
-  ```
-
+- **Metrics:** if you run a Prometheus against `/metrics` (see [docs/observability.md](../docs/observability.md)), watch request rate, latency percentiles by view, 5xx rate and DB query time for the time window of the run.
 - Compare these numbers with Locust's `*_stats.csv` (client-side timings, which include network and redirects).
 
 ## Results directory

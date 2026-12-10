@@ -25,7 +25,7 @@ export PYTHON
 # set with target-specific `export`. Recipes marked "INSIDE the containers" below only run
 # in Linux, where the shell is sh.
 MK     := $(PYTHON) scripts/mk.py
-MKDIRS := $(MK) mkdir es_data mariadb_data redis_data
+MKDIRS := $(MK) mkdir mariadb_data redis_data
 ifeq ($(OS),Windows_NT)
 RMDIRS := $(MK) rm
 else
@@ -36,24 +36,14 @@ endif
 # a known admin login. `make docker-up` uses both.
 COMPOSE     := docker compose
 COMPOSE_DEV := docker compose -f docker-compose.yaml -f docker-compose.dev.yaml
-COMPOSE_MON := docker compose -f docker-compose.yaml -f docker-compose.monitoring.yaml
-# Everything for local development: dev overrides + monitoring + traffic generator.
-# monitoring/dev-defaults.env gives dev-only METRICS_TOKEN / GRAFANA_ADMIN_PASSWORD;
-# .env (if present) is loaded after it and wins.
-COMPOSE_ALL := docker compose --env-file monitoring/dev-defaults.env $(if $(wildcard .env),--env-file .env) 	-f docker-compose.yaml -f docker-compose.dev.yaml -f docker-compose.monitoring.yaml --profile loadgen
+# Everything for local development: dev overrides + traffic generator.
+COMPOSE_ALL := docker compose -f docker-compose.yaml -f docker-compose.dev.yaml --profile loadgen
 # Production-like stack with a CPU/memory cap on every service (benchmarks, load tests).
 COMPOSE_PERF := docker compose -f docker-compose.yaml -f docker-compose.perf.yaml
-# Analytics (Elasticsearch + Logstash + Kibana) on top of a running stack. ANALYTICS_BASE
-# must be the files that stack was started with, or compose recreates its containers:
-# the dev stack by default; ANALYTICS_BASE="-f docker-compose.yaml" on a server,
-# ANALYTICS_BASE="-f docker-compose.yaml -f docker-compose.perf.yaml" for perf-up.
-ANALYTICS_BASE    ?= -f docker-compose.yaml -f docker-compose.dev.yaml
-COMPOSE_ANALYTICS := docker compose $(ANALYTICS_BASE) -f docker-compose.analytics.yaml
-
 .DEFAULT_GOAL := help
 .PHONY: help install dev seed seed-fake insert_fake_data migrate migrations superuser shell check \
         format lint typecheck deprecated test bench bench-check loadtest audit fix \
-        clean clean-all docker-up docker-down docker-clean monitoring-up monitoring-down docker-bench docker-bench-check docker-pull dev-all dev-all-with-load dev-all-down \
+        clean clean-all docker-up docker-down docker-clean docker-bench docker-bench-check docker-pull dev-all dev-all-with-load dev-all-down \
         perf-up perf-down perf-load perf-soak perf-bench deploy-perf \
         deploy deploy-dev setup_celery setup_scheduler ensure_superuser collectstatic \
         compilemessages import_legacy_data insert_mock_data test-mariadb database_diagram \
@@ -160,7 +150,7 @@ docker-down: ## Stop the dev stack
 
 docker-clean: ## Stop the stack and delete its data folders (asks sudo on Linux)
 	$(COMPOSE_DEV) down
-	$(RMDIRS) es_data mariadb_data redis_data
+	$(RMDIRS) mariadb_data redis_data
 
 docker-bench: ## Run the benchmarks inside the dev image; results are saved to ./.benchmarks on the host
 	$(COMPOSE_ALL) run --rm --no-deps --build web make RUN= bench
@@ -168,26 +158,24 @@ docker-bench: ## Run the benchmarks inside the dev image; results are saved to .
 docker-bench-check: ## Same, and fail if a median is 20% slower than the last saved Docker run
 	$(COMPOSE_ALL) run --rm --no-deps web make RUN= bench-check
 
-docker-pull: ## Pull every image used by the full stack (base, dev, monitoring, loadgen) ahead of time
+docker-pull: ## Pull every image used by the full stack (base, dev, loadgen) ahead of time
 	$(COMPOSE_ALL) pull --ignore-buildable
 
-dev-all: ## Dev stack + Faker data + monitoring + live load (Grafana :3000 admin/admin, Jaeger :16686)
+dev-all: ## Dev stack + Faker data + live load
 	$(MKDIRS)
 	$(COMPOSE_ALL) up -d --build
-	@echo "App http://localhost:8000  Grafana http://localhost:3000  Prometheus http://localhost:9090"
-	@echo "Jaeger http://localhost:16686  Loki http://localhost:3100  MailHog http://localhost:8025"
+	@echo "App http://localhost:8000  MailHog http://localhost:8025"
 	@echo "Seeding runs on first start; the load generator starts once web is healthy. Stop with: make dev-all-down"
 
 # Same stack as dev-all, but busier: LOADGEN_USERS (default 5) becomes 30 virtual users
 # (candidates browsing, saving and applying, employers editing postings), enough to make
-# the Grafana panels, Prometheus alerts, Loki logs and Jaeger traces move.
+# the request logs and /metrics numbers move.
 dev-all-with-load: export LOADGEN_USERS ?= 30
 dev-all-with-load: ## dev-all with a heavier live load (LOADGEN_USERS=30, change with LOADGEN_USERS=100)
 	$(MKDIRS)
 	$(COMPOSE_ALL) up -d --build
 	@echo "Load: $(LOADGEN_USERS) users start once web is healthy (first start seeds demo and Faker data: minutes)"
-	@echo "App http://localhost:8000  Grafana http://localhost:3000 (admin/admin)  Prometheus http://localhost:9090"
-	@echo "Jaeger http://localhost:16686  Loki http://localhost:3100  MailHog http://localhost:8025"
+	@echo "App http://localhost:8000  MailHog http://localhost:8025"
 	@echo "Watch the load: docker logs -f requester_loadgen   Stop everything: make dev-all-down"
 
 dev-all-down: ## Stop the dev-all and dev-all-with-load stack
@@ -213,29 +201,6 @@ perf-bench: ## Run the benchmarks inside the capped web container; saved to ./.b
 
 perf-down: ## Stop the perf stack
 	$(COMPOSE_PERF) --profile perf-load down
-
-analytics-up: ## Start Elasticsearch + Logstash + Kibana on the running stack (Kibana http://localhost:5601)
-	$(MK) mkdir es_data
-	$(COMPOSE_ANALYTICS) up -d --build --wait search logstash kibana
-	$(COMPOSE_ANALYTICS) up analytics-kibana-setup
-	@echo "Kibana http://localhost:5601 -> Dashboards. Logstash copies new data every minute."
-
-analytics-down: ## Stop the analytics containers (the main stack keeps running)
-	$(COMPOSE_ANALYTICS) rm -fs search logstash kibana analytics-db-user analytics-kibana-setup
-
-analytics-resync: ## Copy every row again (forget where each Logstash pipeline stopped)
-	docker exec requester_logstash sh -c "rm -f /usr/share/logstash/data/jdbc_last_run_*"
-	docker restart requester_logstash
-
-analytics-status: ## Documents per analytics index
-	@docker exec requester_search curl -fsS "http://localhost:9200/_cat/indices/requester-*?v&s=index&h=index,docs.count,store.size"
-
-monitoring-up: ## Start the stack with Prometheus, Grafana, Loki and exporters (needs METRICS_TOKEN, GRAFANA_ADMIN_PASSWORD)
-	$(MKDIRS)
-	$(COMPOSE_MON) up -d --build
-
-monitoring-down: ## Stop the monitoring stack
-	$(COMPOSE_MON) down
 
 test-mariadb: export DB_HOST := 127.0.0.1
 test-mariadb: ## Run the tests against a real MariaDB (starts and stops the compose service)
@@ -265,7 +230,7 @@ deploy-dev: migrate import_legacy_data compilemessages insert_mock_data insert_f
 	$(MANAGE) runserver 0.0.0.0:8000
 
 setup_celery: migrate compilemessages
-	cd $(SRC) && $(CELERY) -A requester worker -E --loglevel=info
+	cd $(SRC) && $(CELERY) -A requester worker --loglevel=info
 
 # Celery beat: sends the daily and weekly job-alert digests (CELERY_BEAT_SCHEDULE).
 setup_scheduler: migrate

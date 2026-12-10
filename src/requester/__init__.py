@@ -17,11 +17,11 @@ Modules
     celery.py     the Celery app (see below); runtime.py sizes worker pools from
                   the container's CPU quota.
     admin.py, unfold_admin.py   admin theme callbacks and the Unfold fixes.
-    wsgi.py, asgi.py   entry points; they start OpenTelemetry tracing.
+    wsgi.py, asgi.py   entry points.
 
 Depends on (this package imports)
-    observability.*   settings (logging, sentry), wsgi/asgi (tracing), celery
-                      (signals, tracing), urls (metrics)
+    observability.*   settings (logging, sentry), celery (signals),
+                      urls (metrics)
     employers.models, applications.models   admin.py only (sidebar badges)
     Django, Celery, Unfold and the rest of the stack.
 

@@ -1,18 +1,16 @@
-"""Sentry error reporting (sentry-sdk 2.x). Off while ``SENTRY_DSN`` is empty.
+"""Sentry error reporting (sentry-sdk 3.x). Off while ``SENTRY_DSN`` is empty.
 
-* ``send_default_pii=False``: no user e-mail/IP/cookies are attached by the SDK,
-  and the SDK's default ``EventScrubber`` masks denylisted keys (passwords,
-  tokens, ...) in frame variables. sentry-sdk 2.75 marks ``send_default_pii`` as
-  deprecated in favour of ``data_collection``; it is kept on purpose, because
-  passing ``data_collection`` disables that default scrubber.
-  :func:`before_send` also strips cookies, auth headers and request bodies
-  (defence in depth, in case an integration or a later option adds them).
-* ``traces_sample_rate``: ``SENTRY_TRACES_SAMPLE_RATE`` (0 by default). OTel does
-  the tracing; 0 is passed as ``None``, which turns Sentry performance monitoring
-  off completely instead of creating unsampled transactions on every request.
-* Every event is tagged with ``request_id`` (structlog context), ``trace_id`` (the
-  current OTel span, so an error links to its Jaeger trace) and ``service``.
-* Logging: the default ``LoggingIntegration`` stays (INFO records become
+* ``data_collection`` (sentry-sdk 3 replaced ``send_default_pii``): no user
+  identity, no cookies and no request bodies are collected by the SDK, and its
+  sensitive-key denylist masks passwords, tokens, sessions, ... in headers,
+  query strings and frame variables. :func:`before_send` also strips cookies,
+  auth headers and request bodies (defence in depth, in case an integration or
+  a later option adds them).
+* ``traces_sample_rate``: ``SENTRY_TRACES_SAMPLE_RATE`` (0 by default). 0 is
+  passed as ``None``, which turns Sentry performance monitoring off completely
+  instead of creating unsampled transactions on every request.
+* Every event is tagged with ``request_id`` (structlog context) and ``service``.
+* Logging: ``LoggingIntegration`` is configured explicitly (INFO records become
   breadcrumbs, ERROR records become events). Exceptions are not reported twice:
   the Django/Celery integrations and our ``exc_info`` log lines carry the same
   exception object, which the default ``DedupeIntegration`` drops. The
@@ -25,6 +23,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any
 
@@ -32,7 +31,7 @@ import sentry_sdk
 import structlog
 from sentry_sdk.integrations.celery import CeleryIntegration
 from sentry_sdk.integrations.django import DjangoIntegration
-from sentry_sdk.integrations.logging import ignore_logger
+from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger_for_events
 
 logger = structlog.get_logger(__name__)
 
@@ -60,15 +59,6 @@ def _sample_rate() -> float | None:
     except ValueError:
         rate = 0.0
     return min(rate, 1.0) if rate > 0 else None
-
-
-def _trace_id() -> str | None:
-    try:
-        from opentelemetry import trace  # noqa: PLC0415
-    except ImportError:  # pragma: no cover - opentelemetry-api is a dependency
-        return None
-    context = trace.get_current_span().get_span_context()
-    return format(context.trace_id, "032x") if context.is_valid else None
 
 
 def _scrub_request(request: dict[str, Any]) -> None:
@@ -99,9 +89,6 @@ def before_send(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any]:
         request_id = structlog.contextvars.get_contextvars().get("request_id")
         if request_id:
             tags.setdefault("request_id", str(request_id))
-        trace_id = _trace_id()
-        if trace_id:
-            tags.setdefault("trace_id", trace_id)
         tags.setdefault("service", os.environ.get("SERVICE_NAME") or "web")
     request = event.get("request")
     if isinstance(request, dict):
@@ -125,7 +112,7 @@ def setup_sentry(**overrides: Any) -> bool:
         return True
     try:
         for name in IGNORED_LOGGERS:
-            ignore_logger(name)
+            ignore_logger_for_events(name)
         options: dict[str, Any] = {
             "dsn": dsn,
             "environment": (
@@ -134,9 +121,19 @@ def setup_sentry(**overrides: Any) -> bool:
                 or "development"
             ),
             "release": os.environ.get("APP_VERSION") or "0.1.0",
-            "send_default_pii": False,
+            "data_collection": {
+                "user_info": False,
+                "cookies": {"mode": "off"},
+                "http_bodies": [],
+            },
             "traces_sample_rate": _sample_rate(),
-            "integrations": [DjangoIntegration(), CeleryIntegration()],
+            "integrations": [
+                DjangoIntegration(),
+                CeleryIntegration(),
+                # sentry-sdk 3 no longer turns ERROR records into events by
+                # default; ``level=None`` keeps Sentry Logs off.
+                LoggingIntegration(level=None, event_level=logging.ERROR),
+            ],
             "before_send": before_send,
         }
         options.update(overrides)

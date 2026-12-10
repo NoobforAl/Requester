@@ -18,7 +18,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # uv from PyPI (pinned), so the build needs no access to ghcr.io.
-RUN pip install --no-cache-dir uv==0.12.9
+RUN pip install --no-cache-dir uv==0.13.13
 
 # The venv lives outside /app, because docker-compose bind-mounts the project over /app.
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \

@@ -7,18 +7,12 @@ is closed and removed after each test, so later tests see an inactive SDK.
 import pytest
 import sentry_sdk
 import structlog
-from opentelemetry import trace
 from sentry_sdk.transport import Transport
 
 from observability import sentry
 from observability.sentry import before_send, setup_sentry, shutdown_sentry
 
 FAKE_DSN = "https://public@sentry.invalid/1"
-# sentry-sdk 2.75 deprecates send_default_pii in favour of data_collection; we keep
-# it on purpose (see observability/sentry.py).
-pytestmark = pytest.mark.filterwarnings(
-    "ignore:The send_default_pii option is deprecated:DeprecationWarning"
-)
 
 
 class CaptureTransport(Transport):
@@ -67,7 +61,10 @@ def test_no_dsn_means_not_initialised(sentry_env):
 
 def test_options(transport):
     options = sentry_sdk.get_client().options
-    assert options["send_default_pii"] is False
+    collection = options["data_collection"]
+    assert collection["user_info"] is False
+    assert collection["cookies"]["mode"] == "off"
+    assert collection["http_bodies"] == []
     assert options["environment"] == "test"
     assert options["release"] == "9.9.9"
     assert options["traces_sample_rate"] is None  # 0 = Sentry tracing off
@@ -94,23 +91,15 @@ def test_sentry_environment_wins(sentry_env):
 
 def test_exception_event_has_tags_and_no_pii(transport):
     structlog.contextvars.bind_contextvars(request_id="req-42")
-    context = trace.SpanContext(
-        trace_id=0x1234,
-        span_id=0xABCD,
-        is_remote=False,
-        trace_flags=trace.TraceFlags(1),
-    )
-    with trace.use_span(trace.NonRecordingSpan(context)):
-        sentry_sdk.set_user({"id": 7, "email": "sara@example.com"})
-        try:
-            raise ValueError("boom")
-        except ValueError as exc:
-            sentry_sdk.capture_exception(exc)
+    sentry_sdk.set_user({"id": 7, "email": "sara@example.com"})
+    try:
+        raise ValueError("boom")
+    except ValueError as exc:
+        sentry_sdk.capture_exception(exc)
     sentry_sdk.flush()
 
     [event] = transport.events()
     assert event["tags"]["request_id"] == "req-42"
-    assert event["tags"]["trace_id"] == f"{0x1234:032x}"
     assert event["tags"]["service"] == "tasks"
     assert event["exception"]["values"][0]["type"] == "ValueError"
     assert event["user"] == {"id": 7}
