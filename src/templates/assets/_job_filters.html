@@ -1,0 +1,49 @@
+{% load i18n %}
+{% comment %}
+  Search bar and filters of a job list. Usage:
+  {% include "assets/_job_filters.html" with action=url form=filter_form quick=quick_filters %}
+  The two main boxes are always visible; the rest sits in "More filters", open when used.
+{% endcomment %}
+<form class="finder" method="get" action="{{ action }}" role="search">
+    <div class="finder__main">
+        <div class="finder__box">
+            <label class="visually-hidden" for="{{ form.q.id_for_label }}">{{ form.q.label }}</label>
+            {{ form.q }}
+        </div>
+        <div class="finder__box">
+            <label class="visually-hidden" for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>
+            {{ form.location }}
+        </div>
+        <button class="btn btn-primary" type="submit">{% trans "Search" %}</button>
+    </div>
+    {% if quick %}
+        <ul class="chips" aria-label="{% trans 'Quick searches' %}">
+            {% for item in quick %}
+                <li>
+                    <a class="chip" href="{{ action }}?{{ item.query }}">{{ item.label }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <details class="finder__more"
+             {% if form.is_bound and form.has_changed %}open{% endif %}>
+        <summary>{% trans "More filters" %}</summary>
+        <div class="finder__grid">
+            {% for field in form %}
+                {% if field.name != "q" and field.name != "location" %}
+                    {% if field.field.widget.input_type == "checkbox" %}
+                        <div class="field field--check">
+                            <label>{{ field }} {{ field.label }}</label>
+                        </div>
+                    {% else %}
+                        {% include "assets/field.html" with field=field %}
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+        </div>
+        <div class="filters__actions">
+            <button class="btn btn-primary" type="submit">{% trans "Search" %}</button>
+            <a class="btn" href="{{ action }}">{% trans "Clear filters" %}</a>
+        </div>
+    </details>
+</form>

@@ -1,14 +1,16 @@
+from urllib.parse import urlencode
+
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils.functional import Promise
-from django.utils.translation import get_language
+from django.utils.translation import get_language, gettext
 from django.utils.translation import gettext_lazy as _
 
 from applications.models import Application
-from employers.models import JobPosting, Skill, WorkMode
+from employers.models import Category, JobPosting, PayPeriod, Skill, WorkMode
 from requester.forms import FastRenderMixin
 
 from .models import Candidate, JobAlert
@@ -249,9 +251,24 @@ class JobAlertForm(FastRenderMixin, forms.ModelForm):
         }
 
 
+def quick_filters() -> list[dict]:
+    """One-click searches for the people the site is for: hourly and first jobs."""
+    return [
+        {"label": label, "query": urlencode(params)}
+        for label, params in (
+            (gettext("Hourly jobs"), {"pay_period": "hour"}),
+            (gettext("Part-time"), {"employment_type": "part_time"}),
+            (gettext("No experience needed"), {"no_experience": "on"}),
+            (gettext("Temporary"), {"employment_type": "temporary"}),
+        )
+    ]
+
+
 class JobFilterForm(FastRenderMixin, forms.Form):
     """GET filters of the candidate's job list. Every field is optional."""
 
+    #: The empty value: best matches first when words were typed, else newest.
+    SORT_RELEVANCE = ""
     SORT_NEWEST = "newest"
     SORT_SALARY = "salary"
     SORT_DEADLINE = "deadline"
@@ -280,6 +297,23 @@ class JobFilterForm(FastRenderMixin, forms.Form):
         choices=[("", _("Any level")), *JobPosting.Seniority.choices],
         widget=forms.Select(attrs=FORM_SELECT),
     )
+    category = forms.ChoiceField(
+        label=_("Job category"),
+        required=False,
+        choices=[("", _("Any category")), *Category.choices],
+        widget=forms.Select(attrs=FORM_SELECT),
+    )
+    pay_period = forms.ChoiceField(
+        label=_("Pay period"),
+        required=False,
+        choices=[("", _("Any pay period")), *PayPeriod.choices],
+        widget=forms.Select(attrs=FORM_SELECT),
+    )
+    no_experience = forms.BooleanField(
+        label=_("No experience needed"),
+        required=False,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
     min_salary = forms.IntegerField(
         label=_("Minimum salary"),
         required=False,
@@ -301,6 +335,7 @@ class JobFilterForm(FastRenderMixin, forms.Form):
         label=_("Sort by"),
         required=False,
         choices=[
+            (SORT_RELEVANCE, _("Most relevant")),
             (SORT_NEWEST, _("Newest first")),
             (SORT_SALARY, _("Highest salary")),
             (SORT_DEADLINE, _("Closing soon")),
@@ -318,6 +353,9 @@ class JobFilterForm(FastRenderMixin, forms.Form):
             "work_mode": data["work_mode"],
             "employment_type": data["employment_type"],
             "seniority": data["seniority"],
+            "category": data["category"],
+            "pay_period": data["pay_period"],
+            "no_experience": data["no_experience"],
             "min_salary": data["min_salary"],
             "skills": list(data["skills"]),
             "remote_only": data["remote_only"],

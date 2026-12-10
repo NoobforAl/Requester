@@ -188,6 +188,9 @@ msgstr "Сортировать по"
 msgid "Newest first"
 msgstr "Сначала новые"
 
+msgid "Most relevant"
+msgstr "Самые релевантные"
+
 msgid "Highest salary"
 msgstr "Наибольшая зарплата"
 
@@ -1011,3 +1014,129 @@ msgstr "Настройки компании"
 
 msgid "The details candidates see next to your jobs."
 msgstr "Сведения, которые соискатели видят рядом с вашими вакансиями."
+
+msgid "Any category"
+msgstr "Любая категория"
+
+msgid "Any pay period"
+msgstr "Любой период оплаты"
+
+msgid "Cleaning and maintenance"
+msgstr "Уборка и обслуживание"
+
+msgid "Construction and labor"
+msgstr "Строительство и ручной труд"
+
+msgid "Customer service and sales"
+msgstr "Обслуживание клиентов и продажи"
+
+msgid "Delivery and transport"
+msgstr "Доставка и перевозки"
+
+msgid "Education and training"
+msgstr "Образование и обучение"
+
+msgid "Find a job that fits your hours"
+msgstr "Найдите работу, подходящую по графику"
+
+msgid "For example: Mon-Fri 9-17, or evening and weekend shifts."
+msgstr "Например: пн-пт 9-17 или вечерние и выходные смены."
+
+msgid "For example: evening and weekend shifts"
+msgstr "Например: вечерние и выходные смены"
+
+msgid "Healthcare and care"
+msgstr "Здравоохранение и уход"
+
+msgid "Hiring urgently"
+msgstr "Срочно нужны сотрудники"
+
+msgid "Hourly jobs"
+msgstr "Почасовая работа"
+
+msgid "Job category"
+msgstr "Категория работы"
+
+msgid "Leave empty or enter 0 when no experience is needed."
+msgstr "Оставьте пустым или введите 0, если опыт не нужен."
+
+msgid "More filters"
+msgstr "Больше фильтров"
+
+msgid "Newly posted jobs"
+msgstr "Недавно опубликованные вакансии"
+
+msgid "No experience needed"
+msgstr "Опыт не нужен"
+
+msgid "Office and administration"
+msgstr "Офис и администрирование"
+
+msgid "Other"
+msgstr "Другое"
+
+msgid "Pay period"
+msgstr "Период оплаты"
+
+msgid "Per day"
+msgstr "В день"
+
+msgid "Per hour"
+msgstr "В час"
+
+msgid "Per month"
+msgstr "В месяц"
+
+msgid "Per week"
+msgstr "В неделю"
+
+msgid "Per year"
+msgstr "В год"
+
+msgid "Popular categories"
+msgstr "Популярные категории"
+
+msgid "Quick searches"
+msgstr "Быстрый поиск"
+
+msgid "Requirements"
+msgstr "Требования"
+
+msgid "Restaurants and hospitality"
+msgstr "Рестораны и гостеприимство"
+
+msgid "Retail"
+msgstr "Розничная торговля"
+
+msgid "Search open jobs by title, company or skill and pick a city. You do not need an account to look."
+msgstr "Ищите открытые вакансии по названию, компании или навыку и выберите город. Чтобы смотреть вакансии, аккаунт не нужен."
+
+msgid "Seasonal"
+msgstr "Сезонная"
+
+msgid "See all open jobs"
+msgstr "Все открытые вакансии"
+
+msgid "Shows an urgent badge on the posting."
+msgstr "Показывает на вакансии отметку «срочно»."
+
+msgid "Sign in or create an account to send your resume."
+msgstr "Войдите или создайте аккаунт, чтобы отправить резюме."
+
+msgid "Software and IT"
+msgstr "ПО и IT"
+
+msgid "Temporary"
+msgstr "Временная"
+
+msgid "Warehouse and factory"
+msgstr "Склад и производство"
+
+msgid "What the salary range is per: choose Per hour for an hourly wage."
+msgstr "За какой период указана вилка: для почасовой оплаты выберите «В час»."
+
+msgid "Working hours or shifts"
+msgstr "Часы работы или смены"
+
+msgid "Years of experience needed"
+msgstr "Требуемый опыт в годах"

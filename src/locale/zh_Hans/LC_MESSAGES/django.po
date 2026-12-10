@@ -184,6 +184,9 @@ msgstr "排序方式"
 msgid "Newest first"
 msgstr "最新优先"
 
+msgid "Most relevant"
+msgstr "最相关"
+
 msgid "Highest salary"
 msgstr "薪资最高"
 
@@ -981,3 +984,129 @@ msgstr "公司设置"
 
 msgid "The details candidates see next to your jobs."
 msgstr "求职者在您的职位旁边看到的信息。"
+
+msgid "Any category"
+msgstr "所有类别"
+
+msgid "Any pay period"
+msgstr "任何计薪周期"
+
+msgid "Cleaning and maintenance"
+msgstr "清洁与维护"
+
+msgid "Construction and labor"
+msgstr "建筑与体力劳动"
+
+msgid "Customer service and sales"
+msgstr "客户服务与销售"
+
+msgid "Delivery and transport"
+msgstr "配送与运输"
+
+msgid "Education and training"
+msgstr "教育与培训"
+
+msgid "Find a job that fits your hours"
+msgstr "找到适合你时间的工作"
+
+msgid "For example: Mon-Fri 9-17, or evening and weekend shifts."
+msgstr "例如：周一至周五 9-17 点，或晚班和周末班。"
+
+msgid "For example: evening and weekend shifts"
+msgstr "例如：晚班和周末班"
+
+msgid "Healthcare and care"
+msgstr "医疗与护理"
+
+msgid "Hiring urgently"
+msgstr "急招"
+
+msgid "Hourly jobs"
+msgstr "小时工"
+
+msgid "Job category"
+msgstr "职位类别"
+
+msgid "Leave empty or enter 0 when no experience is needed."
+msgstr "无需经验时留空或填 0。"
+
+msgid "More filters"
+msgstr "更多筛选"
+
+msgid "Newly posted jobs"
+msgstr "最新发布的职位"
+
+msgid "No experience needed"
+msgstr "无需经验"
+
+msgid "Office and administration"
+msgstr "办公与行政"
+
+msgid "Other"
+msgstr "其他"
+
+msgid "Pay period"
+msgstr "计薪周期"
+
+msgid "Per day"
+msgstr "每天"
+
+msgid "Per hour"
+msgstr "每小时"
+
+msgid "Per month"
+msgstr "每月"
+
+msgid "Per week"
+msgstr "每周"
+
+msgid "Per year"
+msgstr "每年"
+
+msgid "Popular categories"
+msgstr "热门类别"
+
+msgid "Quick searches"
+msgstr "快速搜索"
+
+msgid "Requirements"
+msgstr "任职要求"
+
+msgid "Restaurants and hospitality"
+msgstr "餐饮与酒店"
+
+msgid "Retail"
+msgstr "零售"
+
+msgid "Search open jobs by title, company or skill and pick a city. You do not need an account to look."
+msgstr "按职位、公司或技能搜索在招职位并选择城市。浏览无需账号。"
+
+msgid "Seasonal"
+msgstr "季节性"
+
+msgid "See all open jobs"
+msgstr "查看所有在招职位"
+
+msgid "Shows an urgent badge on the posting."
+msgstr "在职位上显示“急招”标记。"
+
+msgid "Sign in or create an account to send your resume."
+msgstr "登录或创建账号后即可发送简历。"
+
+msgid "Software and IT"
+msgstr "软件与 IT"
+
+msgid "Temporary"
+msgstr "临时"
+
+msgid "Warehouse and factory"
+msgstr "仓储与工厂"
+
+msgid "What the salary range is per: choose Per hour for an hourly wage."
+msgstr "薪资范围对应的周期：按小时计薪请选“每小时”。"
+
+msgid "Working hours or shifts"
+msgstr "工作时间或班次"
+
+msgid "Years of experience needed"
+msgstr "所需工作年限"

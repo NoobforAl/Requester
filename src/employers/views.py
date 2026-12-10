@@ -207,11 +207,12 @@ class PostingDetail(OwnedPostingMixin, View):
             .select_related("candidate")
             .order_by("applied_at")
         )
-        if search_query:
+        # Every word must match the first name, last name or e-mail: "sara smith".
+        for word in search_query.split()[:5]:
             applications = applications.filter(
-                Q(candidate__first_name__icontains=search_query)
-                | Q(candidate__last_name__icontains=search_query)
-                | Q(candidate__email__icontains=search_query)
+                Q(candidate__first_name__icontains=word)
+                | Q(candidate__last_name__icontains=word)
+                | Q(candidate__email__icontains=word)
             )
         if status in Application.Status.values:
             applications = applications.filter(status=status)

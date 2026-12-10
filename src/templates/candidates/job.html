@@ -6,59 +6,7 @@
         <a href="{% url 'candidate_jobs' %}">{% trans "Back to the job list" %}</a>
     </p>
     <div class="job-page">
-        <article>
-            <h1>{{ posting.title }}</h1>
-            <p class="job__meta">
-                {{ employer.name }}
-                {% if posting.location %}· {{ posting.location }}{% if posting.country %}, {{ posting.country }}{% endif %}{% endif %}
-            </p>
-            <dl class="facts">
-                <dt>{% trans "Work mode" %}</dt>
-                <dd>{{ posting.get_work_mode_display }}</dd>
-                <dt>{% trans "Employment type" %}</dt>
-                <dd>{{ posting.get_employment_type_display }}</dd>
-                {% if posting.seniority %}
-                    <dt>{% trans "Seniority" %}</dt>
-                    <dd>{{ posting.get_seniority_display }}</dd>
-                {% endif %}
-                {% if posting|salary_label %}
-                    <dt>{% trans "Salary" %}</dt>
-                    <dd>{{ posting|salary_label }}</dd>
-                {% endif %}
-                {% if posting.deadline %}
-                    <dt>{% trans "Application deadline" %}</dt>
-                    <dd>{{ posting.deadline|localdate }}</dd>
-                {% endif %}
-                <dt>{% trans "Match with your profile" %}</dt>
-                <dd>{{ match }}%</dd>
-            </dl>
-            {% if posting.skills.all %}
-                <div class="tags">
-                    {% for skill in posting.skills.all %}<span class="tag">{{ skill.name }}</span>{% endfor %}
-                </div>
-            {% endif %}
-            <h2 class="section__title section">{% trans "Job description" %}</h2>
-            <p class="prose">{{ posting.description }}</p>
-            <h2 class="section__title section">{% trans "About the company" %}</h2>
-            <dl class="facts">
-                <dt>{% trans "Company name" %}</dt>
-                <dd>{{ employer.name }}</dd>
-                <dt>{% trans "Email" %}</dt>
-                <dd>{{ employer.contact_email }}</dd>
-                {% if employer.website %}
-                    <dt>{% trans "Website" %}</dt>
-                    <dd>
-                        <a href="{{ employer.website }}" rel="noopener nofollow">{{ employer.website }}</a>
-                    </dd>
-                {% endif %}
-                {% if employer.industry %}
-                    <dt>{% trans "Industry" %}</dt>
-                    <dd>{{ employer.industry }}</dd>
-                {% endif %}
-                <dt>{% trans "Description" %}</dt>
-                <dd class="prose">{{ employer.description }}</dd>
-            </dl>
-        </article>
+        {% include "assets/_job_detail.html" with show_contact=True %}
         <aside class="job-page__aside panel" aria-labelledby="apply-title">
             <form action="{% url 'candidate_job_save' posting.pk %}" method="post">
                 {% csrf_token %}

@@ -22,7 +22,7 @@ from django.utils.dateparse import parse_date, parse_datetime
 
 from applications.models import Application
 from candidates.models import Candidate
-from employers.models import Employer, JobPosting, Skill
+from employers.models import Employer, JobPosting, Skill, refresh_search_columns
 
 OLD_TABLES = (
     "offer_offer",
@@ -132,6 +132,8 @@ class Command(BaseCommand):
             through(jobposting_id=row["job_id"], skill_id=row["tag_id"])
             for row in fetch_rows("offer_job_tags")
         )
+        # bulk_create skips save(): fill the job search columns.
+        refresh_search_columns(JobPosting.objects.filter(search_text=""))
         return len(rows)
 
     def import_candidates(self) -> int:

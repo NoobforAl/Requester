@@ -189,6 +189,9 @@ msgstr "ترتيب حسب"
 msgid "Newest first"
 msgstr "الأحدث أولًا"
 
+msgid "Most relevant"
+msgstr "الأكثر صلة"
+
 msgid "Highest salary"
 msgstr "الأعلى راتبًا"
 
@@ -1010,3 +1013,129 @@ msgstr "إعدادات الشركة"
 
 msgid "The details candidates see next to your jobs."
 msgstr "المعلومات التي يراها المرشحون بجانب وظائفك."
+
+msgid "Any category"
+msgstr "كل الفئات"
+
+msgid "Any pay period"
+msgstr "أي فترة دفع"
+
+msgid "Cleaning and maintenance"
+msgstr "التنظيف والصيانة"
+
+msgid "Construction and labor"
+msgstr "البناء والعمل اليدوي"
+
+msgid "Customer service and sales"
+msgstr "خدمة العملاء والمبيعات"
+
+msgid "Delivery and transport"
+msgstr "التوصيل والنقل"
+
+msgid "Education and training"
+msgstr "التعليم والتدريب"
+
+msgid "Find a job that fits your hours"
+msgstr "اعثر على وظيفة تناسب أوقاتك"
+
+msgid "For example: Mon-Fri 9-17, or evening and weekend shifts."
+msgstr "مثال: من الاثنين إلى الجمعة 9-17، أو ورديات المساء وعطلة نهاية الأسبوع."
+
+msgid "For example: evening and weekend shifts"
+msgstr "مثال: ورديات المساء وعطلة نهاية الأسبوع"
+
+msgid "Healthcare and care"
+msgstr "الرعاية الصحية"
+
+msgid "Hiring urgently"
+msgstr "توظيف عاجل"
+
+msgid "Hourly jobs"
+msgstr "وظائف بالساعة"
+
+msgid "Job category"
+msgstr "فئة الوظيفة"
+
+msgid "Leave empty or enter 0 when no experience is needed."
+msgstr "اتركه فارغًا أو اكتب 0 إذا لم تلزم خبرة."
+
+msgid "More filters"
+msgstr "مزيد من عوامل التصفية"
+
+msgid "Newly posted jobs"
+msgstr "أحدث الوظائف المنشورة"
+
+msgid "No experience needed"
+msgstr "لا تلزم خبرة"
+
+msgid "Office and administration"
+msgstr "المكتب والإدارة"
+
+msgid "Other"
+msgstr "أخرى"
+
+msgid "Pay period"
+msgstr "فترة الدفع"
+
+msgid "Per day"
+msgstr "في اليوم"
+
+msgid "Per hour"
+msgstr "في الساعة"
+
+msgid "Per month"
+msgstr "في الشهر"
+
+msgid "Per week"
+msgstr "في الأسبوع"
+
+msgid "Per year"
+msgstr "في السنة"
+
+msgid "Popular categories"
+msgstr "الفئات الشائعة"
+
+msgid "Quick searches"
+msgstr "عمليات بحث سريعة"
+
+msgid "Requirements"
+msgstr "المتطلبات"
+
+msgid "Restaurants and hospitality"
+msgstr "المطاعم والضيافة"
+
+msgid "Retail"
+msgstr "التجزئة"
+
+msgid "Search open jobs by title, company or skill and pick a city. You do not need an account to look."
+msgstr "ابحث في الوظائف المفتوحة بالعنوان أو الشركة أو المهارة واختر مدينة. لا تحتاج إلى حساب للتصفح."
+
+msgid "Seasonal"
+msgstr "موسمي"
+
+msgid "See all open jobs"
+msgstr "عرض كل الوظائف المفتوحة"
+
+msgid "Shows an urgent badge on the posting."
+msgstr "يعرض شارة «عاجل» على الإعلان."
+
+msgid "Sign in or create an account to send your resume."
+msgstr "سجّل الدخول أو أنشئ حسابًا لإرسال سيرتك الذاتية."
+
+msgid "Software and IT"
+msgstr "البرمجيات وتقنية المعلومات"
+
+msgid "Temporary"
+msgstr "مؤقت"
+
+msgid "Warehouse and factory"
+msgstr "المستودعات والمصانع"
+
+msgid "What the salary range is per: choose Per hour for an hourly wage."
+msgstr "الفترة التي ينطبق عليها نطاق الراتب: اختر «في الساعة» للأجر بالساعة."
+
+msgid "Working hours or shifts"
+msgstr "ساعات العمل أو الورديات"
+
+msgid "Years of experience needed"
+msgstr "سنوات الخبرة المطلوبة"

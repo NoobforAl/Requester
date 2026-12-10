@@ -5,6 +5,7 @@ from django.views.generic import RedirectView
 from django.views.i18n import set_language
 
 import requester.admin  # noqa: F401 - admin theme callbacks, auth models in Unfold
+from candidates.public import public_job, public_jobs
 from observability.metrics import metrics_view
 from requester.views import home
 
@@ -12,6 +13,9 @@ handler404 = "requester.views.handler404"
 
 urlpatterns = [
     path("", home, name="home"),
+    # Open to everyone: search and read jobs; applying needs a candidate account.
+    path("jobs/", public_jobs, name="jobs"),
+    path("jobs/<int:pk>/", public_job, name="job_detail"),
     path("admin/", admin.site.urls),
     # POST-only language switcher (cookie + session); see the header dropdown.
     path("i18n/set-language/", set_language, name="set_language"),

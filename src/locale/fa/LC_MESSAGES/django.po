@@ -187,6 +187,9 @@ msgstr "مرتب‌سازی بر اساس"
 msgid "Newest first"
 msgstr "جدیدترین"
 
+msgid "Most relevant"
+msgstr "مرتبط‌ترین"
+
 msgid "Highest salary"
 msgstr "بیشترین حقوق"
 
@@ -1006,3 +1009,129 @@ msgstr "تنظیمات شرکت"
 
 msgid "The details candidates see next to your jobs."
 msgstr "اطلاعاتی که کارجویان کنار آگهی‌های شما می‌بینند."
+
+msgid "Any category"
+msgstr "همه دسته‌ها"
+
+msgid "Any pay period"
+msgstr "هر دوره پرداخت"
+
+msgid "Cleaning and maintenance"
+msgstr "نظافت و تعمیرات"
+
+msgid "Construction and labor"
+msgstr "ساختمان و کار یدی"
+
+msgid "Customer service and sales"
+msgstr "خدمات مشتریان و فروش"
+
+msgid "Delivery and transport"
+msgstr "تحویل و حمل‌ونقل"
+
+msgid "Education and training"
+msgstr "آموزش و پرورش"
+
+msgid "Find a job that fits your hours"
+msgstr "کاری پیدا کنید که با ساعت‌های شما جور باشد"
+
+msgid "For example: Mon-Fri 9-17, or evening and weekend shifts."
+msgstr "برای مثال: شنبه تا چهارشنبه ۹ تا ۱۷، یا شیفت شب و آخر هفته."
+
+msgid "For example: evening and weekend shifts"
+msgstr "برای مثال: شیفت شب و آخر هفته"
+
+msgid "Healthcare and care"
+msgstr "درمان و مراقبت"
+
+msgid "Hiring urgently"
+msgstr "استخدام فوری"
+
+msgid "Hourly jobs"
+msgstr "کارهای ساعتی"
+
+msgid "Job category"
+msgstr "دستهٔ شغلی"
+
+msgid "Leave empty or enter 0 when no experience is needed."
+msgstr "اگر سابقه لازم نیست خالی بگذارید یا ۰ بنویسید."
+
+msgid "More filters"
+msgstr "فیلترهای بیشتر"
+
+msgid "Newly posted jobs"
+msgstr "تازه‌ترین آگهی‌ها"
+
+msgid "No experience needed"
+msgstr "بدون نیاز به سابقه"
+
+msgid "Office and administration"
+msgstr "اداری و دفتری"
+
+msgid "Other"
+msgstr "سایر"
+
+msgid "Pay period"
+msgstr "دوره پرداخت"
+
+msgid "Per day"
+msgstr "روزانه"
+
+msgid "Per hour"
+msgstr "ساعتی"
+
+msgid "Per month"
+msgstr "ماهانه"
+
+msgid "Per week"
+msgstr "هفتگی"
+
+msgid "Per year"
+msgstr "سالانه"
+
+msgid "Popular categories"
+msgstr "دسته‌های پرطرفدار"
+
+msgid "Quick searches"
+msgstr "جستجوهای سریع"
+
+msgid "Requirements"
+msgstr "الزامات"
+
+msgid "Restaurants and hospitality"
+msgstr "رستوران و مهمان‌داری"
+
+msgid "Retail"
+msgstr "خرده‌فروشی"
+
+msgid "Search open jobs by title, company or skill and pick a city. You do not need an account to look."
+msgstr "آگهی‌های باز را با عنوان، شرکت یا مهارت جستجو کنید و شهر را انتخاب کنید. برای دیدن آگهی‌ها حساب کاربری لازم نیست."
+
+msgid "Seasonal"
+msgstr "فصلی"
+
+msgid "See all open jobs"
+msgstr "دیدن همهٔ آگهی‌های باز"
+
+msgid "Shows an urgent badge on the posting."
+msgstr "روی آگهی نشان «فوری» نمایش داده می‌شود."
+
+msgid "Sign in or create an account to send your resume."
+msgstr "برای ارسال رزومه وارد شوید یا حساب بسازید."
+
+msgid "Software and IT"
+msgstr "نرم‌افزار و فناوری اطلاعات"
+
+msgid "Temporary"
+msgstr "موقت"
+
+msgid "Warehouse and factory"
+msgstr "انبار و کارخانه"
+
+msgid "What the salary range is per: choose Per hour for an hourly wage."
+msgstr "بازهٔ حقوق برای چه دوره‌ای است: برای دستمزد ساعتی «ساعتی» را انتخاب کنید."
+
+msgid "Working hours or shifts"
+msgstr "ساعت کاری یا شیفت‌ها"
+
+msgid "Years of experience needed"
+msgstr "سال‌های سابقهٔ لازم"

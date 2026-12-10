@@ -27,6 +27,8 @@ class CandidateAdmin(ModelAdmin):
     list_filter_submit = True
     search_fields = ("first_name", "last_name", "email", "user__username", "city")
     filter_horizontal = ("skills",)
+    autocomplete_fields = ("user",)
+    readonly_fields = ("created_at", "updated_at")
     warn_unsaved_form = True
 
     @display(description="Candidate", header=True, ordering="last_name")

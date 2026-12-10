@@ -22,10 +22,7 @@ dashboards and load tests to show something. Examples::
   (``--shared-resume`` / ``--no-shared-resume`` to choose).
 * The search log (``manage.py top_searches``, admin "Job searches") gets
   ``--searches`` rows (half the applications by default), but only while it is empty.
-* Rows are bulk inserted with backdated timestamps. Logstash's minute-by-minute
-  sync only picks up rows changed since its last run, so rows seeded into a
-  database it already copied show in Elasticsearch after the nightly full sync,
-  or at once with ``make analytics-resync`` (docs/analytics.md).
+* Rows are bulk inserted with backdated timestamps.
 """
 
 import argparse

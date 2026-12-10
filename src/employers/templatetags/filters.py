@@ -20,7 +20,7 @@ def localdate(value):
 
 @register.filter
 def salary_label(posting):
-    """``30,000 - 50,000 EUR`` for a posting; empty when no salary is given."""
+    """``30,000 - 50,000 EUR · Per month``; empty when no salary is given."""
     low, high = posting.salary_min, posting.salary_max
     if low is None and high is None:
         return ""
@@ -28,4 +28,4 @@ def salary_label(posting):
         amount = f"{low:,} - {high:,}"
     else:
         amount = f"{(high if high is not None else low):,}"
-    return f"{amount} {posting.salary_currency}"
+    return f"{amount} {posting.salary_currency} · {posting.get_pay_period_display()}"

@@ -151,9 +151,15 @@ class JobPostingForm(FastRenderMixin, forms.ModelForm):
             "work_mode",
             "employment_type",
             "seniority",
+            "category",
+            "schedule",
+            "min_experience_years",
             "salary_min",
             "salary_max",
             "salary_currency",
+            "pay_period",
+            "is_urgent",
+            "requirements",
             "deadline",
             "skills",
         ]
@@ -171,6 +177,16 @@ class JobPostingForm(FastRenderMixin, forms.ModelForm):
             "work_mode": forms.Select(attrs={"class": "form-select"}),
             "employment_type": forms.Select(attrs={"class": "form-select"}),
             "seniority": forms.Select(attrs={"class": "form-select"}),
+            "category": forms.Select(attrs={"class": "form-select"}),
+            "schedule": text_input(_("For example: evening and weekend shifts")),
+            "min_experience_years": forms.NumberInput(
+                attrs={**FORM_CONTROL, "min": 0, "max": 60}
+            ),
+            "pay_period": forms.Select(attrs={"class": "form-select"}),
+            "is_urgent": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "requirements": forms.Textarea(
+                attrs={**FORM_CONTROL, "placeholder": _("Requirements"), "rows": 3}
+            ),
             "salary_min": forms.NumberInput(attrs={**FORM_CONTROL, "min": 0}),
             "salary_max": forms.NumberInput(attrs={**FORM_CONTROL, "min": 0}),
             "salary_currency": forms.Select(attrs={"class": "form-select"}),

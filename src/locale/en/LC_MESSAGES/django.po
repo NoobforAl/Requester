@@ -186,6 +186,9 @@ msgstr "Sort by"
 msgid "Newest first"
 msgstr "Newest first"
 
+msgid "Most relevant"
+msgstr "Most relevant"
+
 msgid "Highest salary"
 msgstr "Highest salary"
 
@@ -1001,3 +1004,129 @@ msgstr "Company settings"
 
 msgid "The details candidates see next to your jobs."
 msgstr "The details candidates see next to your jobs."
+
+msgid "Any category"
+msgstr "Any category"
+
+msgid "Any pay period"
+msgstr "Any pay period"
+
+msgid "Cleaning and maintenance"
+msgstr "Cleaning and maintenance"
+
+msgid "Construction and labor"
+msgstr "Construction and labor"
+
+msgid "Customer service and sales"
+msgstr "Customer service and sales"
+
+msgid "Delivery and transport"
+msgstr "Delivery and transport"
+
+msgid "Education and training"
+msgstr "Education and training"
+
+msgid "Find a job that fits your hours"
+msgstr "Find a job that fits your hours"
+
+msgid "For example: Mon-Fri 9-17, or evening and weekend shifts."
+msgstr "For example: Mon-Fri 9-17, or evening and weekend shifts."
+
+msgid "For example: evening and weekend shifts"
+msgstr "For example: evening and weekend shifts"
+
+msgid "Healthcare and care"
+msgstr "Healthcare and care"
+
+msgid "Hiring urgently"
+msgstr "Hiring urgently"
+
+msgid "Hourly jobs"
+msgstr "Hourly jobs"
+
+msgid "Job category"
+msgstr "Job category"
+
+msgid "Leave empty or enter 0 when no experience is needed."
+msgstr "Leave empty or enter 0 when no experience is needed."
+
+msgid "More filters"
+msgstr "More filters"
+
+msgid "Newly posted jobs"
+msgstr "Newly posted jobs"
+
+msgid "No experience needed"
+msgstr "No experience needed"
+
+msgid "Office and administration"
+msgstr "Office and administration"
+
+msgid "Other"
+msgstr "Other"
+
+msgid "Pay period"
+msgstr "Pay period"
+
+msgid "Per day"
+msgstr "Per day"
+
+msgid "Per hour"
+msgstr "Per hour"
+
+msgid "Per month"
+msgstr "Per month"
+
+msgid "Per week"
+msgstr "Per week"
+
+msgid "Per year"
+msgstr "Per year"
+
+msgid "Popular categories"
+msgstr "Popular categories"
+
+msgid "Quick searches"
+msgstr "Quick searches"
+
+msgid "Requirements"
+msgstr "Requirements"
+
+msgid "Restaurants and hospitality"
+msgstr "Restaurants and hospitality"
+
+msgid "Retail"
+msgstr "Retail"
+
+msgid "Search open jobs by title, company or skill and pick a city. You do not need an account to look."
+msgstr "Search open jobs by title, company or skill and pick a city. You do not need an account to look."
+
+msgid "Seasonal"
+msgstr "Seasonal"
+
+msgid "See all open jobs"
+msgstr "See all open jobs"
+
+msgid "Shows an urgent badge on the posting."
+msgstr "Shows an urgent badge on the posting."
+
+msgid "Sign in or create an account to send your resume."
+msgstr "Sign in or create an account to send your resume."
+
+msgid "Software and IT"
+msgstr "Software and IT"
+
+msgid "Temporary"
+msgstr "Temporary"
+
+msgid "Warehouse and factory"
+msgstr "Warehouse and factory"
+
+msgid "What the salary range is per: choose Per hour for an hourly wage."
+msgstr "What the salary range is per: choose Per hour for an hourly wage."
+
+msgid "Working hours or shifts"
+msgstr "Working hours or shifts"
+
+msgid "Years of experience needed"
+msgstr "Years of experience needed"

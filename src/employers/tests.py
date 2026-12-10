@@ -20,6 +20,7 @@ def posting_form(**overrides) -> dict:
         "work_mode": "onsite",
         "employment_type": "full_time",
         "salary_currency": "IRR",
+        "pay_period": "month",
         **overrides,
     }
 

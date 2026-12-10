@@ -2,9 +2,10 @@
 
 Search results: which postings a search finds.
 
-The search itself (``icontains`` over titles, descriptions and company names, a
-COUNT for the pager) is the same for every candidate, so its *result* is cached
-for ``JOB_SEARCH_CACHE_SECONDS``: the posting ids of the page and the total.
+The search itself (every word of the query in ``JobPosting.search_text``, a COUNT
+for the pager; see docs/search.md) is the same for every candidate, so its
+*result* is cached for ``JOB_SEARCH_CACHE_SECONDS``: the posting ids of the page
+and the total.
 
 What stays fresh and per user:
 

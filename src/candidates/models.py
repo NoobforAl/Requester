@@ -10,7 +10,7 @@ from django.db import models
 from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
 
-from employers.models import Currency, JobPosting, Skill, WorkMode
+from employers.models import Category, Currency, JobPosting, PayPeriod, Skill, WorkMode
 
 MIN_CANDIDATE_AGE = 16
 
@@ -292,10 +292,27 @@ class JobSearch(models.Model):
         default="",
         verbose_name=_("Seniority"),
     )
+    category = models.CharField(
+        max_length=12,
+        choices=Category,
+        blank=True,
+        default="",
+        verbose_name=_("Job category"),
+    )
+    pay_period = models.CharField(
+        max_length=5,
+        choices=PayPeriod,
+        blank=True,
+        default="",
+        verbose_name=_("Pay period"),
+    )
     min_salary = models.PositiveIntegerField(
         blank=True, null=True, verbose_name=_("Minimum salary")
     )
     remote_only = models.BooleanField(default=False, verbose_name=_("Remote only"))
+    no_experience = models.BooleanField(
+        default=False, verbose_name=_("No experience needed")
+    )
     skills = models.ManyToManyField(
         Skill, blank=True, related_name="searches", verbose_name=_("Skills")
     )

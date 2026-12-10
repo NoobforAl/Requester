@@ -1,0 +1,8 @@
+{% load i18n %}
+{% comment %}One posting in a public list. Usage: {% include "assets/_public_card.html" with posting=p %}{% endcomment %}
+<li class="job">
+    {% if posting.card_body %}{{ posting.card_body }}{% else %}{% include "candidates/_posting_card_body.html" %}{% endif %}
+    <div class="job__actions">
+        <a class="btn btn-sm btn-primary" href="{% url 'job_detail' posting.pk %}">{% trans "View and apply" %}</a>
+    </div>
+</li>

@@ -18,7 +18,9 @@ SMALL, LARGE = 2, 10
 
 # Queries per request, including session and user lookups by the auth middleware.
 PINNED = {
-    "home": 0,
+    "home": 4,
+    "public_jobs": 4,
+    "public_job": 2,
     "candidate_dashboard": 7,
     "candidate_jobs": 9,
     "candidate_job": 9,
@@ -61,12 +63,6 @@ def _assert_constant(client, scenario, url_for, name, django_assert_num_queries)
     assert response.status_code == 200
 
 
-def test_home_anonymous(db, client, django_assert_num_queries):
-    with django_assert_num_queries(PINNED["home"]):
-        response = client.get(reverse("home"))
-    assert response.status_code == 200
-
-
 CANDIDATE_PAGES = {
     "candidate_dashboard": lambda s: reverse("candidate_dashboard"),
     "candidate_jobs": lambda s: reverse("candidate_jobs"),
@@ -74,6 +70,12 @@ CANDIDATE_PAGES = {
     "candidate_saved": lambda s: reverse("candidate_saved"),
     "candidate_applications": lambda s: reverse("candidate_applications"),
     "candidate_alerts": lambda s: reverse("candidate_alerts"),
+}
+
+PUBLIC_PAGES = {
+    "home": lambda s: reverse("home"),
+    "public_jobs": lambda s: reverse("jobs"),
+    "public_job": lambda s: reverse("job_detail", args=[s.postings[0].pk]),
 }
 
 EMPLOYER_PAGES = {
@@ -90,6 +92,16 @@ def test_candidate_page_query_count_is_constant(
     client.force_login(scenario.candidate.user)
     _assert_constant(
         client, scenario, CANDIDATE_PAGES[name], name, django_assert_num_queries
+    )
+
+
+@pytest.mark.parametrize("name", PUBLIC_PAGES)
+def test_public_page_query_count_is_constant(
+    client, scenario, name, django_assert_num_queries
+):
+    """Visitors who are not signed in: the home page and the public job pages."""
+    _assert_constant(
+        client, scenario, PUBLIC_PAGES[name], name, django_assert_num_queries
     )
 
 

@@ -8,7 +8,7 @@ from django.urls import reverse
 from applications.models import Application
 from candidates.models import JobSearch
 from conftest import make_pdf
-from employers.models import Skill
+from employers.models import JobPosting, Skill
 
 pytestmark = pytest.mark.django_db
 
@@ -70,3 +70,90 @@ def test_labels_show_status_and_state(staff_client, some_data):
 def test_job_searches_are_read_only(staff_client, some_data):
     url = admin_url(JobSearch, "add")
     assert staff_client.get(url).status_code == 403
+
+
+# ------------------------------------------------------------------- users
+def test_user_list_shows_roles_and_filters_by_them(
+    staff_client, make_employer, make_candidate
+):
+    make_employer("acme")
+    make_candidate("sara")
+    User.objects.create_user("nobody", "nobody@example.com", "pw")
+    url = admin_url(User, "changelist")
+
+    page = staff_client.get(url).content.decode()
+    for label in ("Superuser", "Employer", "Candidate", "No profile"):
+        assert label in page, label
+
+    def usernames(**params) -> set[str]:
+        response = staff_client.get(url, params)
+        assert response.status_code == 200
+        return {u.username for u in response.context["cl"].result_list}
+
+    assert usernames(role="employer") == {"acme"}
+    assert usernames(role="candidate") == {"sara"}
+    assert usernames(role="staff") == {"root"}
+    assert usernames(role="none") == {"nobody"}
+
+
+def test_user_search_finds_people_by_their_profile(
+    staff_client, make_employer, make_candidate
+):
+    make_employer("acme", city="Tabriz")
+    make_candidate("sara")
+    url = admin_url(User, "changelist")
+
+    response = staff_client.get(url, {"q": "acme"})
+    assert [u.username for u in response.context["cl"].result_list] == ["acme"]
+    response = staff_client.get(url, {"q": "sara test"})  # first + last name
+    assert [u.username for u in response.context["cl"].result_list] == ["sara"]
+
+
+def test_user_page_shows_the_profile_and_actions_deactivate_others(
+    staff_client, make_employer, make_candidate
+):
+    employer = make_employer("acme")
+    candidate = make_candidate("sara")
+
+    page = staff_client.get(admin_url(User, "change", employer.user.pk))
+    assert page.status_code == 200
+    assert "hr@acme.example.com" in page.content.decode()  # the employer inline
+    assert staff_client.get(admin_url(User, "add")).status_code == 200
+
+    root = User.objects.get(username="root")
+    response = staff_client.post(
+        admin_url(User, "changelist"),
+        {
+            "action": "deactivate_users",
+            "_selected_action": [root.pk, candidate.user.pk],
+        },
+        follow=True,
+    )
+    assert response.status_code == 200
+    root.refresh_from_db()
+    candidate.user.refresh_from_db()
+    assert root.is_active  # you cannot lock yourself out
+    assert not candidate.user.is_active
+
+    staff_client.post(
+        admin_url(User, "changelist"),
+        {"action": "activate_users", "_selected_action": [candidate.user.pk]},
+    )
+    candidate.user.refresh_from_db()
+    assert candidate.user.is_active
+
+
+def test_posting_search_uses_the_site_search(staff_client, make_employer, make_posting):
+    acme = make_employer("acme")
+    make_posting(acme, "Senior Python developer", location="Berlin")
+    make_posting(acme, "Java developer")
+    url = admin_url(JobPosting, "changelist")
+
+    def found(term: str) -> list[str]:
+        response = staff_client.get(url, {"q": term})
+        assert response.status_code == 200
+        return [p.title for p in response.context["cl"].result_list]
+
+    assert found("developer python") == ["Senior Python developer"]
+    assert found("berlin acme") == ["Senior Python developer"]
+    assert found("developer") != []

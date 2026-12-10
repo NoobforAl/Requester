@@ -1,9 +1,9 @@
 import structlog
 from django.contrib import messages
-from django.core.paginator import Paginator
+from django.core.paginator import Page, Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q
-from django.http import HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
@@ -11,6 +11,7 @@ from django.views import View
 
 from applications.models import Application
 from applications.tasks import summarize_application
+from employers import search as text_search
 from employers.models import JobPosting
 from requester.portal import (
     AuthenticatedRequest,
@@ -29,6 +30,7 @@ from .form import (
     ResumeUploadForm,
     UserLoginForm,
     UserRegistrationForm,
+    quick_filters,
 )
 from .matching import candidate_skill_ids, match_score
 from .models import Candidate, JobAlert, SavedPosting
@@ -104,7 +106,11 @@ class Dashboard(CandidateAccessMixin, View):
         )
 
 
-def _order(postings, sort: str):
+def _order(postings, sort: str, query: str = ""):
+    if sort == JobFilterForm.SORT_RELEVANCE and text_search.tokenize(query):
+        return postings.with_relevance(query).order_by(
+            "-relevance", "-created_at", "-id"
+        )
     if sort == JobFilterForm.SORT_SALARY:
         return postings.order_by(
             F("salary_max").desc(nulls_last=True),
@@ -116,6 +122,34 @@ def _order(postings, sort: str):
     return postings.order_by("-created_at", "-id")
 
 
+def search_page(req: HttpRequest) -> tuple[JobFilterForm, Page]:
+    """The filter form and the page of open postings it asks for.
+
+    Shared by the candidates' list and the public list, so both search the same way
+    (and share the cached pages and the search log).
+    """
+    form = JobFilterForm(req.GET or None)
+    query = form.cleaned_data["q"] if form.is_valid() else ""
+    sort = form.cleaned_data["sort"] if form.is_valid() else ""
+    filters = form.search_kwargs()
+    postings = (
+        JobPosting.objects.open()
+        .search(query, **filters)
+        .select_related("employer")
+        .prefetch_related("skills")
+    )
+    page_param = req.GET.get("page")
+    page = job_cache.search_page(
+        _order(postings, sort, query),
+        job_cache.search_key(query, filters, sort, page_param or ""),
+        page_param,
+        JOBS_PER_PAGE,
+    )
+    if not page_param:  # the pager's links are the same search again
+        search_log.record_search(form, page.paginator.count, get_language() or "")
+    return form, page
+
+
 class Postings(CandidateAccessMixin, View):
     """Browse open postings (with filters) and see one posting in detail."""
 
@@ -124,25 +158,7 @@ class Postings(CandidateAccessMixin, View):
             return self._detail(req, pk)
 
         candidate = candidate_of(req)
-        form = JobFilterForm(req.GET or None)
-        query = form.cleaned_data["q"] if form.is_valid() else ""
-        sort = form.cleaned_data["sort"] if form.is_valid() else ""
-        filters = form.search_kwargs()
-        postings = (
-            JobPosting.objects.open()
-            .search(query, **filters)
-            .select_related("employer")
-            .prefetch_related("skills")
-        )
-        page_param = req.GET.get("page")
-        page = job_cache.search_page(
-            _order(postings, sort),
-            job_cache.search_key(query, filters, sort, page_param or ""),
-            page_param,
-            JOBS_PER_PAGE,
-        )
-        if not page_param:  # the pager's links are the same search again
-            search_log.record_search(form, page.paginator.count, get_language())
+        form, page = search_page(req)
 
         skill_ids = candidate_skill_ids(candidate)
         saved_ids = set(
@@ -160,7 +176,12 @@ class Postings(CandidateAccessMixin, View):
         return render(
             req,
             "candidates/jobs.html",
-            {"postings": page, "filter_form": form, "query_string": params.urlencode()},
+            {
+                "postings": page,
+                "filter_form": form,
+                "query_string": params.urlencode(),
+                "quick_filters": quick_filters(),
+            },
         )
 
     def _detail(self, req: AuthenticatedRequest, pk: int) -> HttpResponse:

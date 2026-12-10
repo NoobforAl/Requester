@@ -1,0 +1,29 @@
+{% extends "assets/body.html" %}
+{% load i18n %}
+{% block title %}{% trans "Jobs" %} | {% trans "Requester" %}{% endblock title %}
+{% block header %}
+    {% include "assets/site_header.html" %}
+{% endblock header %}
+{% block content %}
+    <div class="page-head">
+        <h1>{% trans "Open jobs" %}</h1>
+    </div>
+    {% url 'jobs' as jobs_url %}
+    {% include "assets/_job_filters.html" with action=jobs_url form=filter_form quick=quick_filters %}
+    {% if postings %}
+        <ul class="job-list">
+            {% for posting in postings %}
+                {% include "assets/_public_card.html" with posting=posting %}
+            {% endfor %}
+        </ul>
+        {% if query_string %}
+            {% include "assets/pagination.html" with page=postings param="page" extra="&"|add:query_string %}
+        {% else %}
+            {% include "assets/pagination.html" with page=postings param="page" %}
+        {% endif %}
+    {% elif query_string %}
+        <p class="empty">{% trans "No job matches these filters. Remove a filter or search for other words." %}</p>
+    {% else %}
+        <p class="empty">{% trans "No jobs are open right now. Check again later." %}</p>
+    {% endif %}
+{% endblock content %}

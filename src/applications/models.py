@@ -83,6 +83,10 @@ class Application(models.Model):
             models.Index(
                 fields=["candidate", "-applied_at"], name="app_candidate_applied_idx"
             ),
+            # Status alone: the admin badge, filters and the "pending" lists.
+            models.Index(
+                fields=["status", "-applied_at"], name="app_status_applied_idx"
+            ),
         )
         constraints = (
             models.UniqueConstraint(

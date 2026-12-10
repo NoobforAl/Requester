@@ -34,6 +34,8 @@ class EmployerAdmin(ModelAdmin):
     list_filter = (("size", ChoicesDropdownFilter), ("language", ChoicesDropdownFilter))
     list_filter_submit = True
     search_fields = ("name", "contact_email", "user__username")
+    autocomplete_fields = ("user",)
+    readonly_fields = ("created_at", "updated_at")
     warn_unsaved_form = True
 
     def get_queryset(self, request):
@@ -90,12 +92,18 @@ class JobPostingAdmin(ModelAdmin):
         ("work_mode", ChoicesDropdownFilter),
         ("employment_type", ChoicesDropdownFilter),
         ("seniority", ChoicesDropdownFilter),
+        ("category", ChoicesDropdownFilter),
+        ("pay_period", ChoicesDropdownFilter),
+        "is_urgent",
         ("salary_max", RangeNumericFilter),
         ("deadline", RangeDateFilter),
         ("created_at", RangeDateTimeFilter),
     )
     list_filter_submit = True
-    search_fields = ("title", "description", "employer__name", "location")
+    # The box uses the site's own search (get_search_results); this entry only turns
+    # it on, and tells autocomplete fields that postings can be searched.
+    search_fields = ("title",)
+    readonly_fields = ("created_at", "updated_at")
     list_select_related = ("employer",)
     autocomplete_fields = ("employer",)
     filter_horizontal = ("skills",)
@@ -106,6 +114,12 @@ class JobPostingAdmin(ModelAdmin):
         return (
             super().get_queryset(request).annotate(n_applications=Count("applications"))
         )
+
+    def get_search_results(self, request, queryset, search_term):
+        """Same rules as the candidates' search: every word, any order, any field."""
+        if search_term.strip():
+            queryset = queryset.search(search_term)
+        return queryset, False
 
     @display(
         description="Work mode",

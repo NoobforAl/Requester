@@ -1,0 +1,76 @@
+{% load i18n filters %}
+{% comment %}The job itself (no apply form): shared by the candidate and public pages. Needs posting and employer; "match" is optional.{% endcomment %}
+<article>
+    <h1>{{ posting.title }}</h1>
+    <p class="job__employer">
+        {{ employer.name }}
+        {% if posting.location %}· {{ posting.location }}{% if posting.country %}, {{ posting.country }}{% endif %}{% endif %}
+    </p>
+    {% if posting|salary_label %}<p class="job__pay job__pay--big">{{ posting|salary_label }}</p>{% endif %}
+    <ul class="badges">
+        {% if posting.is_urgent %}
+            <li class="badge badge--urgent">{% trans "Hiring urgently" %}</li>
+        {% endif %}
+        <li class="badge">{{ posting.get_employment_type_display }}</li>
+        <li class="badge">{{ posting.get_work_mode_display }}</li>
+        {% if posting.category %}<li class="badge">{{ posting.get_category_display }}</li>{% endif %}
+    </ul>
+    <dl class="facts">
+        {% if posting.schedule %}
+            <dt>{% trans "Working hours or shifts" %}</dt>
+            <dd>{{ posting.schedule }}</dd>
+        {% endif %}
+        <dt>{% trans "Years of experience needed" %}</dt>
+        <dd>
+            {% if posting.min_experience_years %}
+                {{ posting.min_experience_years }}
+            {% else %}
+                {% trans "No experience needed" %}
+            {% endif %}
+        </dd>
+        {% if posting.seniority %}
+            <dt>{% trans "Seniority" %}</dt>
+            <dd>{{ posting.get_seniority_display }}</dd>
+        {% endif %}
+        {% if posting.deadline %}
+            <dt>{% trans "Application deadline" %}</dt>
+            <dd>{{ posting.deadline|localdate }}</dd>
+        {% endif %}
+        {% if match is not None %}
+            <dt>{% trans "Match with your profile" %}</dt>
+            <dd>{{ match }}%</dd>
+        {% endif %}
+    </dl>
+    {% if posting.skills.all %}
+        <div class="tags">
+            {% for skill in posting.skills.all %}<span class="tag">{{ skill.name }}</span>{% endfor %}
+        </div>
+    {% endif %}
+    <h2 class="section__title section">{% trans "Job description" %}</h2>
+    <p class="prose">{{ posting.description }}</p>
+    {% if posting.requirements %}
+        <h2 class="section__title section">{% trans "Requirements" %}</h2>
+        <p class="prose">{{ posting.requirements }}</p>
+    {% endif %}
+    <h2 class="section__title section">{% trans "About the company" %}</h2>
+    <dl class="facts">
+        <dt>{% trans "Company name" %}</dt>
+        <dd>{{ employer.name }}</dd>
+        {% if show_contact %}
+            <dt>{% trans "Email" %}</dt>
+            <dd>{{ employer.contact_email }}</dd>
+        {% endif %}
+        {% if employer.website %}
+            <dt>{% trans "Website" %}</dt>
+            <dd>
+                <a href="{{ employer.website }}" rel="noopener nofollow">{{ employer.website }}</a>
+            </dd>
+        {% endif %}
+        {% if employer.industry %}
+            <dt>{% trans "Industry" %}</dt>
+            <dd>{{ employer.industry }}</dd>
+        {% endif %}
+        <dt>{% trans "Description" %}</dt>
+        <dd class="prose">{{ employer.description }}</dd>
+    </dl>
+</article>

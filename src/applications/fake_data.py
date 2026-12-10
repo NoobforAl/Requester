@@ -37,7 +37,13 @@ from faker import Faker
 
 from applications.models import Application, ApplicationEvent, resume_upload_to
 from candidates.models import Candidate, JobAlert, JobSearch, SavedPosting
-from employers.models import Employer, JobPosting, Skill, WorkMode
+from employers.models import (
+    Employer,
+    JobPosting,
+    Skill,
+    WorkMode,
+    refresh_search_columns,
+)
 
 #: Every fake account's username starts with this, so they can be wiped safely.
 FAKE_PREFIX = "fake_"
@@ -155,7 +161,66 @@ ROLES: dict[str, tuple[str, ...]] = {
     "Sales Manager": ("Sales", "Communication", "Negotiation"),
     "Accountant": ("Accounting", "Excel"),
     "HR Specialist": ("Recruiting", "Communication"),
+    # Hourly and shift work (see HOURLY_ROLES).
+    "Barista": ("Customer service", "Teamwork"),
+    "Cashier": ("Customer service", "Cash handling"),
+    "Delivery Driver": ("Driving", "Time management"),
+    "Warehouse Associate": ("Forklift", "Teamwork"),
+    "Cleaner": ("Cleaning", "Time management"),
+    "Line Cook": ("Cooking", "Food safety", "Teamwork"),
+    "Server": ("Customer service", "Teamwork"),
+    "Sales Associate": ("Customer service", "Sales"),
+    "Security Guard": ("Security", "Communication"),
+    "Construction Laborer": ("Manual work", "Teamwork"),
 }
+
+#: Roles paid by the hour, on shifts, with no experience needed.
+HOURLY_ROLES = frozenset(
+    {
+        "Barista",
+        "Cashier",
+        "Delivery Driver",
+        "Warehouse Associate",
+        "Cleaner",
+        "Line Cook",
+        "Server",
+        "Sales Associate",
+        "Security Guard",
+        "Construction Laborer",
+    }
+)
+ROLE_CATEGORY = {
+    "Barista": "hospitality",
+    "Line Cook": "hospitality",
+    "Server": "hospitality",
+    "Cashier": "retail",
+    "Sales Associate": "retail",
+    "Delivery Driver": "delivery",
+    "Warehouse Associate": "warehouse",
+    "Cleaner": "cleaning",
+    "Security Guard": "service",
+    "Construction Laborer": "construction",
+    "Support Engineer": "service",
+    "Marketing Specialist": "service",
+    "Sales Manager": "service",
+    "Accountant": "office",
+    "HR Specialist": "office",
+    "Project Manager": "office",
+    "Product Manager": "office",
+    "Technical Writer": "office",
+    "UX Designer": "tech",
+}
+SHIFTS = (
+    "Mon-Fri, 9:00-17:00",
+    "Morning shifts, 6:00-14:00",
+    "Evening shifts, 16:00-23:00",
+    "Weekends only",
+    "Flexible shifts, 20-30 hours a week",
+    "Rotating shifts, 4 days a week",
+    "Night shifts, 22:00-6:00",
+)
+#: Working hours in a month, to turn a monthly salary into an hourly wage.
+HOURS_PER_MONTH = 170
 SKILLS: tuple[str, ...] = tuple(
     sorted({skill for skills in ROLES.values() for skill in skills})
 )
@@ -326,8 +391,9 @@ class FakeDataGenerator:
         locale = locale or self.locale()
         if self.chance(0.2):
             return self.faker[locale].job()[:100]
-        prefix = SENIORITY_PREFIX.get(seniority, "")
-        return f"{prefix} {self.role()}".strip()
+        role = self.role()
+        prefix = "" if role in HOURLY_ROLES else SENIORITY_PREFIX.get(seniority, "")
+        return f"{prefix} {role}".strip()
 
     def username(self, kind: str, index: int) -> str:
         return f"{self.prefix}{kind}{index:05d}"
@@ -401,6 +467,12 @@ class FakeDataGenerator:
         salary_min, salary_max = (
             self.salary(locale) if self.chance(0.9) else (None, None)
         )
+        hourly = role in HOURLY_ROLES
+        if hourly:
+            seniority = ""
+            if salary_min is not None and salary_max is not None:
+                salary_min = max(1, round(salary_min / HOURS_PER_MONTH))
+                salary_max = max(salary_min, round(salary_max / HOURS_PER_MONTH))
         kind = self.rng.choices(("none", "closed", "open"), weights=(1, 1, 8))[0]
         dormant = self.is_dormant(employer)
         if dormant:
@@ -420,17 +492,33 @@ class FakeDataGenerator:
         posting = JobPosting(
             title=title,
             description=(
-                f"{fake.paragraph(nb_sentences=4)}\n\n"
-                f"{fake.paragraph(nb_sentences=3)}\n\n{requirements}"
+                f"{fake.paragraph(nb_sentences=4)}\n\n{fake.paragraph(nb_sentences=3)}"
             ),
             employer=employer,
             location=employer.city or self.rng.choice(info.cities),
             country=info.country,
-            work_mode=self.rng.choices(WorkMode.values, weights=[5, 3, 3])[0],
-            employment_type=self.rng.choices(
-                JobPosting.EmploymentType.values, weights=[10, 2, 2, 1, 1]
-            )[0],
+            work_mode=(
+                WorkMode.ONSITE
+                if hourly
+                else self.rng.choices(WorkMode.values, weights=[5, 3, 3])[0]
+            ),
+            employment_type=(
+                self.rng.choice(("part_time", "temporary", "seasonal", "full_time"))
+                if hourly
+                else self.rng.choices(
+                    JobPosting.EmploymentType.values,
+                    weights=[10, 2, 2, 1, 1, 0, 0],
+                )[0]
+            ),
             seniority=seniority,
+            category=ROLE_CATEGORY.get(role, "tech" if not hourly else "other"),
+            pay_period="hour" if hourly else "month",
+            schedule=self.rng.choice(SHIFTS) if hourly or self.chance(0.4) else "",
+            requirements=requirements,
+            min_experience_years=(
+                None if hourly else self.rng.choice((None, 0, 1, 2, 3, 5))
+            ),
+            is_urgent=self.chance(0.12),
             salary_min=salary_min,
             salary_max=salary_max,
             salary_currency=info.currency,
@@ -813,6 +901,9 @@ def seed_database(  # noqa: PLR0912, PLR0913, PLR0915 - one linear recipe
             ],
             batch_size=batch_size,
         )
+        # bulk_create skips save(): build the job search columns now that the
+        # employers and skills are linked.
+        refresh_search_columns(JobPosting.objects.filter(search_text=""), batch_size)
         result.created["postings"] = len(new_postings)
         result.posting_ids = [fp.posting.pk for fp in new_postings]
         posting_list = [fp.posting for fp in fake_postings]

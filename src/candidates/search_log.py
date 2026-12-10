@@ -26,9 +26,12 @@ SEARCH_FIELDS = (
     "work_mode",
     "employment_type",
     "seniority",
+    "category",
+    "pay_period",
     "min_salary",
     "skills",
     "remote_only",
+    "no_experience",
 )
 
 
@@ -60,8 +63,11 @@ def record_search(form: JobFilterForm, results: int, language: str = "") -> None
                 work_mode=data["work_mode"],
                 employment_type=data["employment_type"],
                 seniority=data["seniority"],
+                category=data["category"],
+                pay_period=data["pay_period"],
                 min_salary=data["min_salary"],
                 remote_only=data["remote_only"],
+                no_experience=data["no_experience"],
                 language=language[:7],
                 results=results,
             )

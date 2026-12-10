@@ -6,18 +6,8 @@
         <h1>{% trans "Open jobs" %}</h1>
         <a class="btn" href="{% url 'candidate_alerts' %}">{% trans "Get alerts for new jobs" %}</a>
     </div>
-    <form class="panel filters"
-          method="get"
-          action="{% url 'candidate_jobs' %}"
-          role="search">
-        {% for field in filter_form %}
-            {% include "assets/field.html" with field=field %}
-        {% endfor %}
-        <div class="filters__actions">
-            <button class="btn btn-primary" type="submit">{% trans "Search" %}</button>
-            <a class="btn" href="{% url 'candidate_jobs' %}">{% trans "Clear filters" %}</a>
-        </div>
-    </form>
+    {% url 'candidate_jobs' as jobs_url %}
+    {% include "assets/_job_filters.html" with action=jobs_url form=filter_form quick=quick_filters %}
     {% if postings %}
         <ul class="job-list">
             {% for posting in postings %}

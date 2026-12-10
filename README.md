@@ -4,22 +4,30 @@ Requester is a job platform built with Django. **Candidates** find jobs, apply w
 
 ## Contents
 
-- [Features](#features)
+- [Features](#features) · [Main URLs](#main-urls)
 - [Quick start](#quick-start)
 - [Tech stack](#tech-stack)
 - [Project layout](#project-layout)
 - [Development](#development) · [Makefile commands](#makefile-commands)
 - [Configuration](#configuration)
 - [Docker: development and production](#docker-development-and-production)
-- [Observability, performance and analytics](#observability-performance-and-analytics)
+- [Observability and performance](#observability-and-performance)
 - [Languages](#languages) · [AI summaries](#ai-summaries) · [Admin](#admin)
 - [Diagrams](#diagrams) · [Names and upgrading an old database](#names-and-upgrading-an-old-database)
 
 ## Features
 
+**Open to everyone** (no account needed to look)
+
+- A **home page** with a search box and a city box, quick searches (hourly jobs, part-time, no experience needed, temporary), popular categories, urgent and newly posted jobs, and one entry point each for job seekers and employers. It shows only real postings: a site without open jobs shows no job sections.
+- The **job list** at `/jobs/` and every **job** at `/jobs/<id>/`, with pay, schedule, requirements and a visible apply button. The employer's contact e-mail is not shown to visitors.
+- Applying, saving jobs and alerts need a candidate account. A signed-in candidate who opens a public job URL is sent to the same page inside the candidate area.
+
+**Hourly and shift work is first-class.** A posting has a **category** (retail, hospitality, delivery, cleaning, construction, warehouse, healthcare, service, office, tech, education, other), a **pay period** (hour, day, week, month, year), **working hours or shifts**, **requirements**, **years of experience needed** and an **urgent** flag. Employment types are full-time, part-time, contract, internship, freelance, temporary and seasonal.
+
 **Candidates** (`/candidates/`)
 
-- Browse open jobs with filters (city, work mode, employment type, seniority, minimum salary, skills, remote only) and sorting (newest, highest salary, closing soon).
+- **Search** open jobs by words (any order, across title, company, skills, city, schedule, description and requirements; Persian and Arabic spellings are treated alike; best match first) and filter by city, category, pay period, work mode, employment type, seniority, no experience needed, minimum salary, skills and remote only. Sort by relevance, newest, highest salary or closing soon. The search runs in the database, see [docs/search.md](docs/search.md).
 - A **match score** (0-100) compares each job with the candidate's skills, preferred work mode and expected salary.
 - Save jobs for later, apply with a PDF resume and cover letter, **withdraw** an application, and see the **status timeline** of each application.
 - A full profile: headline, city, skills, experience, education, expected salary, work-mode preference, LinkedIn, language; a completeness bar on the dashboard.
@@ -27,11 +35,22 @@ Requester is a job platform built with Django. **Candidates** find jobs, apply w
 
 **Employers** (`/employers/`)
 
-- Post jobs with location, work mode, employment type, seniority, salary range and currency, deadline and skills; close, reopen, edit or delete them.
+- Post jobs with location, category, work mode, employment type, seniority, pay (range, currency and period), working hours, requirements, experience needed, an urgent flag, a deadline and skills; close, reopen, edit or delete them.
 - Review applications (search and status filter), download resumes, read an **AI summary** of each resume, and change the status with an optional note. Allowed changes follow fixed rules and every change is logged and e-mailed to the candidate.
 - Request a PDF report of all applications for a job by e-mail, in the employer's language.
 
-**Everyone**: seven languages with right-to-left support, the Jalali calendar for Persian, and a themed admin site at `/admin/`.
+**Everyone**: seven languages with right-to-left support, the Jalali calendar for Persian, and a themed admin site at `/admin/` (users with their role, employers, postings, applications).
+
+### Main URLs
+
+| URL | Who | What |
+|---|---|---|
+| `/` | everyone | home page (signed-in users go to their own area) |
+| `/jobs/`, `/jobs/<id>/` | everyone | public job list and job |
+| `/candidates/…` | candidates | dashboard, jobs, saved jobs, applications, alerts, settings |
+| `/employers/…` | employers | dashboard, postings, applications, settings |
+| `/admin/` | staff | Unfold admin |
+| `/metrics` | your Prometheus | token-protected, optional |
 
 ## Quick start
 
@@ -45,7 +64,7 @@ make seed      # (second terminal) demo employers, jobs, candidates, application
 
 Demo accounts use the password `password123`, for example `worker1` (candidate) and `alice` (employer). `make seed` is refused unless debug is on, and `make dev` turns debug on. Use `make seed-fake` for a lot more (Faker) data, and `make superuser` to create an admin.
 
-Before pushing, run `make fix`: it formats, lints, type checks, checks for deprecated API, runs the tests and the Django checks.
+Before pushing, run `make fix`: it formats, lints, type checks, checks for deprecated API, runs the tests and the Django checks. The same checks run in CI (`.github/workflows/ci.yml`) on every push to `main` and every pull request.
 
 ## Tech stack
 
@@ -56,8 +75,7 @@ Before pushing, run `make fix`: it formats, lints, type checks, checks for depre
 | Background work | Celery worker (`tasks`) and beat (`scheduler`): e-mails, job alerts, PDF reports, AI summaries |
 | PDF | WeasyPrint (reports), pdfplumber (resume text) |
 | AI | [OpenRouter](https://openrouter.ai), optional |
-| Observability | structlog, Prometheus + Grafana, Loki, OpenTelemetry + Jaeger, Sentry |
-| Analytics | Logstash, Elasticsearch 9, Kibana (optional overlay) |
+| Observability | structlog (JSON logs), Prometheus `/metrics` endpoint (optional), Sentry (optional) |
 | Quality | pytest, pytest-benchmark, ruff, flake8, djlint, bandit, vulture, mypy + django-stubs, pip-audit |
 | Load testing | Locust |
 
@@ -67,14 +85,13 @@ Before pushing, run `make fix`: it formats, lints, type checks, checks for depre
 src/
   requester/       project package: settings, URLs, portal views, admin setup, forms
   employers/       employers, job postings, skills
-  candidates/      candidates, saved jobs, job alerts, job search
+  candidates/      candidates, saved jobs, job alerts, job search, public pages (public.py)
   applications/    applications, status history, AI summaries, Celery tasks
-  analytics/       delete tombstones so Logstash can mirror deletions into Elasticsearch
-  observability/   logging, request IDs, metrics, tracing, Sentry
+  observability/   logging, request IDs, metrics, Sentry
   templates/       HTML templates          static/   CSS and JS
   locale/          translations (.po)      tests/    cross-app, perf and benchmark tests
-docs/              observability, log schema, analytics
-monitoring/        Prometheus, Grafana, Loki, Vector, OpenTelemetry configs
+docs/              observability, log schema, job search
+CLAUDE.md          notes for AI coding assistants working in this repository
 loadtests/         Locust scenarios        diagram/  PlantUML sources and PNGs
 scripts/           cross-platform helpers used by the Makefile
 ```
@@ -100,8 +117,8 @@ Run `make help` for the full list. The ones you will use most:
 | `make migrations` · `migrate` · `shell` · `superuser` | Django chores |
 | `make i18n` · `i18n-compile` · `i18n-check` | translations (see [Languages](#languages)) |
 | `make docker-up` · `docker-down` | the dev stack |
-| `make dev-all` | dev stack + Faker data + monitoring + live load |
-| `make monitoring-up` · `perf-up` · `analytics-up` | optional stacks, see below |
+| `make dev-all` | dev stack + Faker data + live load |
+| `make perf-up` | capped production-like stack for load tests, see below |
 | `make diagrams` | redraw `diagram/*.png` (runs in Docker) |
 | `make clean` · `clean-all` | remove caches / also the virtualenv and the SQLite database |
 
@@ -118,7 +135,7 @@ Settings come from environment variables. Copy `.env.example` to `.env` to set t
 | `REDIS_PASSWORD` | Redis (cache and Celery broker) |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | AI summaries, see [AI summaries](#ai-summaries) |
 | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD` | create an admin on start-up |
-| `LOG_LEVEL`, `LOG_FORMAT`, `APP_ENVIRONMENT`, `SENTRY_DSN`, `OTEL_*`, `METRICS_TOKEN` | observability, see [docs/observability.md](docs/observability.md) |
+| `LOG_LEVEL`, `LOG_FORMAT`, `APP_ENVIRONMENT`, `SENTRY_DSN`, `PROMETHEUS_ENABLED`, `METRICS_TOKEN` | observability, see [docs/observability.md](docs/observability.md) |
 
 ## Docker: development and production
 
@@ -135,19 +152,21 @@ Services in the stack: **MariaDB** (`db`), **Redis** (`cache`), **MailHog** (`ma
 - Session and CSRF cookies are `Secure` when debug is off: serve the site over HTTPS (set `BEHIND_PROXY=true` behind a TLS proxy), or set `SECURE_COOKIES=false` for a plain-HTTP test.
 - Database passwords come from `DB_PASSWORD`, `DB_ROOT_PASSWORD` and `REDIS_PASSWORD`; the defaults are for local development only.
 
-## Observability, performance and analytics
+## Observability and performance
 
-Three optional overlays sit on top of the main stack. Each has its own guide.
+The project is built for a small server, so it ships **no monitoring containers** (no Prometheus, Grafana, Loki, tracing or Elasticsearch).
 
-| Overlay | Start | What you get | Guide |
+- **Logs:** structured JSON on stdout, one line per event, with a request ID that follows a request into Celery. See [docs/log-schema.md](docs/log-schema.md).
+- **Metrics:** a token-protected `/metrics` endpoint for a Prometheus you run yourself. It is a setting: `PROMETHEUS_ENABLED=false` removes it completely, and it answers 404 until `METRICS_TOKEN` is set.
+- **Errors:** Sentry, only when `SENTRY_DSN` is set.
+
+Details, a ready-made scrape config and ideas for adding Grafana, Loki or tracing yourself: [docs/observability.md](docs/observability.md).
+
+| Extra | Start | What you get | Guide |
 |---|---|---|---|
-| Monitoring | `make monitoring-up` (needs `METRICS_TOKEN`, `GRAFANA_ADMIN_PASSWORD`) | structured JSON logs, Prometheus metrics, Grafana dashboards, Loki, Jaeger traces, Sentry | [docs/observability.md](docs/observability.md), [docs/log-schema.md](docs/log-schema.md) |
 | Performance | `make perf-up`, then `make perf-load` | a CPU/memory-capped production-like stack on `:8001`, Locust load tests, soak and benchmark runs | [loadtests/README.md](loadtests/README.md) |
-| Analytics | `make analytics-up` | a copy of the business data in Elasticsearch 9 for the data team, with a ready Kibana dashboard | [docs/analytics.md](docs/analytics.md) |
 
-`make dev-all` starts the dev stack with monitoring and live traffic in one command (Grafana on `:3000`, Jaeger on `:16686`). **Never run the load tests against production.**
-
-The app itself does not use Elasticsearch. Logstash reads MariaDB every minute with a read-only user that cannot see personal data. An `es_data` folder from Elasticsearch 8 must be deleted first (Elasticsearch 9 only upgrades data from 8.19); `make analytics-resync` fills it again.
+`make dev-all` starts the dev stack with Faker data and live traffic in one command. **Never run the load tests against production.**
 
 ## Languages
 
@@ -198,6 +217,6 @@ The project was renamed so that the code says what things are:
 | `JobRequest` | `Application` (app `applications`, with `ApplicationEvent` for the status history) |
 | app `requester_handler` | merged into `applications` (`tasks.py`, `ai.py`) |
 | `/offer/…`, `/worker/…` | `/employers/…`, `/candidates/…` (old URLs redirect permanently) |
-| compose services `web, celery, ollama, elasticsearch, mailserver, mariadb, redis` | `web, tasks, scheduler, search, mailhog, db, cache` (the local Ollama service was removed) |
+| compose services `web, celery, ollama, elasticsearch, mailserver, mariadb, redis` | `web, tasks, scheduler, mailhog, db, cache` (the local Ollama and Elasticsearch services were removed) |
 
 `make dev` and `make deploy` run `manage.py migrate` and then `manage.py import_legacy_data`. It copies the rows of the old `offer_*` / `worker_*` tables into the new ones, keeping IDs and timestamps (so uploaded resumes still match), does nothing on a fresh database and nothing the second time. The old tables are left in place as a backup; drop them when you are satisfied.

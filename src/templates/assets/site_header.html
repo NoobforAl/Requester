@@ -1,0 +1,14 @@
+{% load i18n %}
+{% comment %}Header of the pages open to everyone (home, public job list and job).{% endcomment %}
+<header class="topbar site-header">
+    <div class="topbar__inner">
+        <a class="brand" href="{% url 'home' %}">{% trans "Requester" %}</a>
+        <nav class="topbar__nav" aria-label="{% trans 'Main menu' %}">
+            <a href="{% url 'jobs' %}"
+               {% if request.resolver_match.url_name == "jobs" %}aria-current="page"{% endif %}>{% trans "Jobs" %}</a>
+            <a href="{% url 'candidate_login' %}">{% trans "Candidate sign in" %}</a>
+            <a href="{% url 'employer_login' %}">{% trans "Employer sign in" %}</a>
+        </nav>
+        <a class="btn btn-sm btn-primary" href="{% url 'employer_register' %}">{% trans "I am hiring" %}</a>
+    </div>
+</header>

@@ -1,0 +1,25 @@
+{% extends "assets/body.html" %}
+{% load i18n filters %}
+{% block title %}{{ posting.title }} | {% trans "Requester" %}{% endblock title %}
+{% block header %}
+    {% include "assets/site_header.html" %}
+{% endblock header %}
+{% block content %}
+    <p>
+        <a href="{% url 'jobs' %}">{% trans "Back to the job list" %}</a>
+    </p>
+    <div class="job-page">
+        {% include "assets/_job_detail.html" %}
+        <aside class="job-page__aside panel" aria-labelledby="apply-title">
+            {% if posting.is_open %}
+                <h2 id="apply-title">{% trans "Apply" %}</h2>
+                <p class="muted">{% trans "Sign in or create an account to send your resume." %}</p>
+                <a class="btn btn-primary btn-block" href="{{ login_url }}">{% trans "Sign in" %}</a>
+                <a class="btn btn-block stacked" href="{{ register_url }}">{% trans "Create a new account" %}</a>
+            {% else %}
+                <h2 id="apply-title">{% trans "Applications closed" %}</h2>
+                <p class="muted">{% trans "This job is no longer accepting applications." %}</p>
+            {% endif %}
+        </aside>
+    </div>
+{% endblock content %}

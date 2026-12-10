@@ -1,6 +1,8 @@
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 
+from candidates.public import home_context
+
 
 def handler404(req: HttpRequest, exception: Http404) -> HttpResponse:
     # Not cached: the page shows the visitor's language and flash messages.
@@ -15,4 +17,4 @@ def home(req: HttpRequest) -> HttpResponse:
         if hasattr(req.user, "employer"):
             return redirect("employer_dashboard")
 
-    return render(req, "assets/home.html")
+    return render(req, "assets/home.html", home_context())

@@ -9,8 +9,11 @@ How it works
     models.py    ``Employer`` (one-to-one with ``User``), ``Skill``, ``JobPosting``
                  (``JobPosting.objects.open()`` is "active and not past deadline").
                  Imports no other project app: this is the bottom of the chain.
-    signals.py   moves ``JobPosting.updated_at`` when skills change, because cached
-                 job cards (candidates/job_cache.py) are keyed by it; connected from
+    search.py    text rules of the job search (``normalize``, ``tokenize``); see
+                 docs/search.md. ``JobPosting.search_*`` columns hold the result.
+    signals.py   moves ``JobPosting.updated_at`` and rebuilds the search columns when
+                 skills or the company name change; cached job cards
+                 (candidates/job_cache.py) are keyed by ``updated_at``; connected from
                  ``EmployersConfig.ready()``.
     views.py     the portal pages (posting CRUD, application review, resume download,
                  reports) on top of ``requester.portal``.
@@ -29,7 +32,6 @@ Used by (imports this app)
                         views.py
     applications        models.py (FK to ``JobPosting``), tasks.py, fake_data.py,
                         commands
-    analytics.signals   tombstones for ``JobPosting``
     requester.admin, tests/
 
 Dependency direction

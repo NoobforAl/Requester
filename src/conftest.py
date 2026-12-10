@@ -48,9 +48,8 @@ def make_posting(db):
     def _make(
         employer: Employer, title: str = "Backend developer", **extra
     ) -> JobPosting:
-        return JobPosting.objects.create(
-            title=title, description="description", employer=employer, **extra
-        )
+        fields = {"description": "description", **extra}
+        return JobPosting.objects.create(title=title, employer=employer, **fields)
 
     return _make
 

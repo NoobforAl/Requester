@@ -188,6 +188,9 @@ msgstr "Sortieren nach"
 msgid "Newest first"
 msgstr "Neueste zuerst"
 
+msgid "Most relevant"
+msgstr "Beste Treffer zuerst"
+
 msgid "Highest salary"
 msgstr "Höchstes Gehalt"
 
@@ -1026,3 +1029,129 @@ msgstr "Unternehmenseinstellungen"
 
 msgid "The details candidates see next to your jobs."
 msgstr "Die Angaben, die Bewerbende neben Ihren Stellen sehen."
+
+msgid "Any category"
+msgstr "Alle Kategorien"
+
+msgid "Any pay period"
+msgstr "Jeder Zeitraum"
+
+msgid "Cleaning and maintenance"
+msgstr "Reinigung und Instandhaltung"
+
+msgid "Construction and labor"
+msgstr "Bau und körperliche Arbeit"
+
+msgid "Customer service and sales"
+msgstr "Kundenservice und Verkauf"
+
+msgid "Delivery and transport"
+msgstr "Lieferung und Transport"
+
+msgid "Education and training"
+msgstr "Bildung und Training"
+
+msgid "Find a job that fits your hours"
+msgstr "Finden Sie einen Job, der zu Ihren Zeiten passt"
+
+msgid "For example: Mon-Fri 9-17, or evening and weekend shifts."
+msgstr "Zum Beispiel: Mo-Fr 9-17 Uhr oder Abend- und Wochenendschichten."
+
+msgid "For example: evening and weekend shifts"
+msgstr "Zum Beispiel: Abend- und Wochenendschichten"
+
+msgid "Healthcare and care"
+msgstr "Gesundheit und Pflege"
+
+msgid "Hiring urgently"
+msgstr "Dringend gesucht"
+
+msgid "Hourly jobs"
+msgstr "Stundenjobs"
+
+msgid "Job category"
+msgstr "Jobkategorie"
+
+msgid "Leave empty or enter 0 when no experience is needed."
+msgstr "Leer lassen oder 0 eintragen, wenn keine Erfahrung nötig ist."
+
+msgid "More filters"
+msgstr "Weitere Filter"
+
+msgid "Newly posted jobs"
+msgstr "Neu veröffentlichte Stellen"
+
+msgid "No experience needed"
+msgstr "Keine Erfahrung nötig"
+
+msgid "Office and administration"
+msgstr "Büro und Verwaltung"
+
+msgid "Other"
+msgstr "Sonstiges"
+
+msgid "Pay period"
+msgstr "Zahlungszeitraum"
+
+msgid "Per day"
+msgstr "Pro Tag"
+
+msgid "Per hour"
+msgstr "Pro Stunde"
+
+msgid "Per month"
+msgstr "Pro Monat"
+
+msgid "Per week"
+msgstr "Pro Woche"
+
+msgid "Per year"
+msgstr "Pro Jahr"
+
+msgid "Popular categories"
+msgstr "Beliebte Kategorien"
+
+msgid "Quick searches"
+msgstr "Schnellsuchen"
+
+msgid "Requirements"
+msgstr "Anforderungen"
+
+msgid "Restaurants and hospitality"
+msgstr "Gastronomie und Gastgewerbe"
+
+msgid "Retail"
+msgstr "Einzelhandel"
+
+msgid "Search open jobs by title, company or skill and pick a city. You do not need an account to look."
+msgstr "Suchen Sie offene Stellen nach Titel, Firma oder Fähigkeit und wählen Sie eine Stadt. Zum Ansehen ist kein Konto nötig."
+
+msgid "Seasonal"
+msgstr "Saisonal"
+
+msgid "See all open jobs"
+msgstr "Alle offenen Stellen ansehen"
+
+msgid "Shows an urgent badge on the posting."
+msgstr "Zeigt ein Dringend-Etikett an der Stelle an."
+
+msgid "Sign in or create an account to send your resume."
+msgstr "Melden Sie sich an oder erstellen Sie ein Konto, um Ihren Lebenslauf zu senden."
+
+msgid "Software and IT"
+msgstr "Software und IT"
+
+msgid "Temporary"
+msgstr "Befristet"
+
+msgid "Warehouse and factory"
+msgstr "Lager und Fabrik"
+
+msgid "What the salary range is per: choose Per hour for an hourly wage."
+msgstr "Wofür der Gehaltsrahmen gilt: Wählen Sie „Pro Stunde“ für einen Stundenlohn."
+
+msgid "Working hours or shifts"
+msgstr "Arbeitszeiten oder Schichten"
+
+msgid "Years of experience needed"
+msgstr "Erforderliche Berufserfahrung in Jahren"

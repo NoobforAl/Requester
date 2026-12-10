@@ -1080,3 +1080,236 @@ th {
 .figure progress {
     inline-size: 100%;
 }
+
+/* Public pages: header, hero, finder, chips, tiles ------------------- */
+
+.brand {
+    font-size: var(--step-2);
+    font-weight: 800;
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.site-header .topbar__nav {
+    margin-inline-end: auto;
+}
+
+.hero {
+    padding: var(--space-6) var(--space-5);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-inline-start: 6px solid var(--accent);
+    border-radius: var(--radius);
+}
+
+.hero h1 {
+    font-size: var(--step-3);
+    margin-block-end: var(--space-2);
+}
+
+.hero p {
+    color: var(--ink-soft);
+}
+
+/* One row on wide screens, stacked on phones. */
+.finder__main {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+}
+
+.finder__main .btn {
+    min-block-size: 3rem;
+}
+
+.finder__main .form-control {
+    min-block-size: 3rem;
+}
+
+.finder {
+    margin-block-end: var(--space-5);
+}
+
+@media (max-width: 40rem) {
+    .finder__main {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero {
+        padding: var(--space-5) var(--space-4);
+    }
+
+    .hero h1 {
+        font-size: var(--step-2);
+    }
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.25rem;
+    padding: 0 var(--space-4);
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+}
+
+.chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.finder__more summary {
+    cursor: pointer;
+    padding-block: var(--space-2);
+    font-weight: 600;
+    color: var(--accent);
+}
+
+.finder__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0 var(--space-5);
+    padding-block: var(--space-4) 0;
+}
+
+.finder__grid select {
+    inline-size: 100%;
+}
+
+.field--check label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 400;
+}
+
+.filters__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+}
+
+.tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-block-size: 3.5rem;
+    padding: var(--space-3) var(--space-4);
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+}
+
+.tile:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.tile__count {
+    min-inline-size: 2rem;
+    padding: 0 var(--space-2);
+    font-size: var(--step--1);
+    text-align: center;
+    color: var(--ink-soft);
+    background: var(--mist);
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The two entry points on the home page. */
+.doors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.door {
+    padding: var(--space-5);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-block-start: 4px solid var(--firouzeh);
+    border-radius: var(--radius);
+}
+
+.door--employer {
+    border-block-start-color: var(--indigo);
+}
+
+.door--employer .btn-primary {
+    background: var(--indigo);
+    border-color: var(--indigo);
+}
+
+@media (max-width: 40rem) {
+    .doors {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Job card and detail extras ------------------------------------------ */
+
+.job__employer {
+    margin: 0;
+    color: var(--ink-soft);
+}
+
+.job__pay {
+    margin: var(--space-1) 0 0;
+    font-size: var(--step-1);
+    font-weight: 800;
+    color: var(--accepted);
+}
+
+.job__pay--big {
+    font-size: var(--step-2);
+}
+
+.badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    margin-block: var(--space-2);
+}
+
+.badge {
+    padding: 0 var(--space-3);
+    font-size: var(--step--1);
+    background: var(--mist);
+    border-radius: var(--radius);
+}
+
+.badge--urgent {
+    font-weight: 800;
+    color: var(--pending);
+    background: var(--pending-tint);
+}
+
+.job__meta {
+    margin-block-start: var(--space-2);
+}
+
+.stacked {
+    margin-block-start: var(--space-3);
+}

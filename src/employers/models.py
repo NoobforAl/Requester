@@ -1,15 +1,20 @@
 """The hiring side: employers, their job postings and the skills they use."""
 
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Self
+from functools import reduce
+from operator import add
+from typing import TYPE_CHECKING, Any, Self
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.validators import MaxValueValidator
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from . import search as text_search
 
 
 class Currency(models.TextChoices):
@@ -20,6 +25,33 @@ class Currency(models.TextChoices):
     RUB = "RUB", _("Russian ruble (RUB)")
     CNY = "CNY", _("Chinese yuan (CNY)")
     AED = "AED", _("UAE dirham (AED)")
+
+
+class Category(models.TextChoices):
+    """The kind of work, for browsing. Blank means "not set"."""
+
+    RETAIL = "retail", _("Retail")
+    HOSPITALITY = "hospitality", _("Restaurants and hospitality")
+    DELIVERY = "delivery", _("Delivery and transport")
+    CLEANING = "cleaning", _("Cleaning and maintenance")
+    CONSTRUCTION = "construction", _("Construction and labor")
+    WAREHOUSE = "warehouse", _("Warehouse and factory")
+    HEALTHCARE = "healthcare", _("Healthcare and care")
+    SERVICE = "service", _("Customer service and sales")
+    OFFICE = "office", _("Office and administration")
+    TECH = "tech", _("Software and IT")
+    EDUCATION = "education", _("Education and training")
+    OTHER = "other", _("Other")
+
+
+class PayPeriod(models.TextChoices):
+    """What a posting's salary range is per: an hourly wage or a monthly salary."""
+
+    HOUR = "hour", _("Per hour")
+    DAY = "day", _("Per day")
+    WEEK = "week", _("Per week")
+    MONTH = "month", _("Per month")
+    YEAR = "year", _("Per year")
 
 
 class WorkMode(models.TextChoices):
@@ -95,6 +127,11 @@ class Skill(models.Model):
         verbose_name = _("Skill")
         verbose_name_plural = _("Skills")
         ordering = ("name",)
+        constraints = (
+            # "Python" and "python" are one skill on every database (MariaDB already
+            # compares case-insensitively, SQLite does not).
+            models.UniqueConstraint(Lower("name"), name="unique_skill_name_ci"),
+        )
 
     def __str__(self):
         return self.name
@@ -118,18 +155,22 @@ class JobPostingQuerySet(models.QuerySet["JobPosting"]):
         min_salary: int | None = None,
         skills: Iterable["Skill | int"] = (),
         remote_only: bool = False,
+        category: str = "",
+        pay_period: str = "",
+        no_experience: bool = False,
     ) -> Self:
-        """Filter the list shown to candidates. Blank filters are ignored."""
+        """Filter the list shown to candidates. Blank filters are ignored.
+
+        Every word of ``query`` must appear somewhere in the posting (title,
+        company, skills, city, description), in any order; ``employers.search``
+        explains the text handling. ``location`` matches the city or country.
+        """
         postings = self
-        query = query.strip()
-        if query:
-            postings = postings.filter(
-                Q(title__icontains=query)
-                | Q(description__icontains=query)
-                | Q(employer__name__icontains=query)
-            )
-        if location.strip():
-            postings = postings.filter(location__icontains=location.strip())
+        for term in text_search.tokenize(query):
+            postings = postings.filter(search_text__contains=term)
+        location_term = text_search.normalize(location)
+        if location_term:
+            postings = postings.filter(search_location__contains=location_term)
         if remote_only:
             work_mode = WorkMode.REMOTE
         if work_mode:
@@ -138,7 +179,18 @@ class JobPostingQuerySet(models.QuerySet["JobPosting"]):
             postings = postings.filter(employment_type=employment_type)
         if seniority:
             postings = postings.filter(seniority=seniority)
+        if category:
+            postings = postings.filter(category=category)
+        if pay_period:
+            postings = postings.filter(pay_period=pay_period)
+        if no_experience:
+            postings = postings.filter(
+                Q(min_experience_years__isnull=True) | Q(min_experience_years=0)
+            )
         if min_salary:
+            # An amount only means something within one pay period (20 per hour is
+            # not 20 per month): pick a ``pay_period`` together with it. Without
+            # one, every posting is compared by its number.
             postings = postings.filter(
                 Q(salary_max__gte=min_salary)
                 | Q(salary_max__isnull=True, salary_min__gte=min_salary)
@@ -149,6 +201,59 @@ class JobPostingQuerySet(models.QuerySet["JobPosting"]):
         if skill_ids:
             postings = postings.filter(skills__in=skill_ids).distinct()
         return postings
+
+    def with_relevance(self, query: str) -> Self:
+        """Add ``relevance`` (higher is better) for ordering a ``search(query)``.
+
+        A word in the title counts 3, the whole phrase in the title 2 more. The
+        postings are already filtered, so this only ranks them.
+        """
+        terms = text_search.tokenize(query)
+        parts: list[Any] = [
+            Case(
+                When(search_title__contains=term, then=Value(3)),
+                default=Value(0),
+                output_field=IntegerField(),
+            )
+            for term in terms
+        ]
+        if len(terms) > 1:
+            parts.append(
+                Case(
+                    When(search_title__contains=" ".join(terms), then=Value(2)),
+                    default=Value(0),
+                    output_field=IntegerField(),
+                )
+            )
+        if not parts:
+            return self.annotate(relevance=Value(0, output_field=IntegerField()))
+        return self.annotate(relevance=reduce(add, parts))
+
+
+def refresh_search_columns(
+    postings: "models.QuerySet[JobPosting]", batch_size: int = 500
+) -> int:
+    """Rebuild the search columns of ``postings``; returns how many.
+
+    For rows made by ``bulk_create`` (which skips ``save()``), for a new
+    normalisation rule, and for the signals in ``employers.signals``.
+    """
+    rows = postings.select_related("employer").prefetch_related("skills")
+    batch: list[JobPosting] = []
+    count = 0
+    for posting in rows.order_by("pk").iterator(chunk_size=batch_size):
+        names = [skill.name for skill in posting.skills.all()]
+        for name, value in posting.build_search_columns(names).items():
+            setattr(posting, name, value)
+        batch.append(posting)
+        if len(batch) >= batch_size:
+            JobPosting.objects.bulk_update(batch, list(JobPosting.SEARCH_COLUMNS))
+            count += len(batch)
+            batch = []
+    if batch:
+        JobPosting.objects.bulk_update(batch, list(JobPosting.SEARCH_COLUMNS))
+        count += len(batch)
+    return count
 
 
 class JobPostingManager(models.Manager["JobPosting"]):
@@ -166,6 +271,9 @@ class JobPostingManager(models.Manager["JobPosting"]):
     def open(self) -> JobPostingQuerySet:
         return self.get_queryset().open()
 
+    def with_relevance(self, query: str) -> JobPostingQuerySet:
+        return self.get_queryset().with_relevance(query)
+
     def search(  # noqa: PLR0913 - same keywords as JobPostingQuerySet.search
         self,
         query: str = "",
@@ -177,6 +285,9 @@ class JobPostingManager(models.Manager["JobPosting"]):
         min_salary: int | None = None,
         skills: Iterable["Skill | int"] = (),
         remote_only: bool = False,
+        category: str = "",
+        pay_period: str = "",
+        no_experience: bool = False,
     ) -> JobPostingQuerySet:
         return self.get_queryset().search(
             query,
@@ -187,6 +298,9 @@ class JobPostingManager(models.Manager["JobPosting"]):
             min_salary=min_salary,
             skills=skills,
             remote_only=remote_only,
+            category=category,
+            pay_period=pay_period,
+            no_experience=no_experience,
         )
 
 
@@ -199,6 +313,8 @@ class JobPosting(models.Model):
         CONTRACT = "contract", _("Contract")
         INTERNSHIP = "internship", _("Internship")
         FREELANCE = "freelance", _("Freelance")
+        TEMPORARY = "temporary", _("Temporary")
+        SEASONAL = "seasonal", _("Seasonal")
 
     class Seniority(models.TextChoices):
         INTERN = "intern", _("Intern")
@@ -243,6 +359,13 @@ class JobPosting(models.Model):
         default="",
         verbose_name=_("Seniority"),
     )
+    category = models.CharField(
+        max_length=12,
+        choices=Category,
+        blank=True,
+        default="",
+        verbose_name=_("Job category"),
+    )
     salary_min = models.PositiveIntegerField(
         blank=True, null=True, verbose_name=_("Minimum salary")
     )
@@ -255,12 +378,48 @@ class JobPosting(models.Model):
         default=Currency.IRR,
         verbose_name=_("Salary currency"),
     )
+    pay_period = models.CharField(
+        max_length=5,
+        choices=PayPeriod,
+        default=PayPeriod.MONTH,
+        verbose_name=_("Pay period"),
+        help_text=_(
+            "What the salary range is per: choose Per hour for an hourly wage."
+        ),
+    )
+    schedule = models.CharField(
+        max_length=120,
+        blank=True,
+        default="",
+        verbose_name=_("Working hours or shifts"),
+        help_text=_("For example: Mon-Fri 9-17, or evening and weekend shifts."),
+    )
+    requirements = models.TextField(
+        blank=True, default="", verbose_name=_("Requirements")
+    )
+    min_experience_years = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        validators=[MaxValueValidator(60)],
+        verbose_name=_("Years of experience needed"),
+        help_text=_("Leave empty or enter 0 when no experience is needed."),
+    )
+    is_urgent = models.BooleanField(
+        default=False,
+        verbose_name=_("Hiring urgently"),
+        help_text=_("Shows an urgent badge on the posting."),
+    )
     deadline = models.DateField(
         blank=True, null=True, verbose_name=_("Application deadline")
     )
     is_active = models.BooleanField(
         default=True, verbose_name=_("Accepting applications")
     )
+    # What the job search looks through: normalised copies of the fields above
+    # (employers.search), kept up to date by save() and the signals in signals.py.
+    search_title = models.TextField(editable=False, blank=True, default="")
+    search_location = models.TextField(editable=False, blank=True, default="")
+    search_text = models.TextField(editable=False, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -288,6 +447,8 @@ class JobPosting(models.Model):
             models.Index(
                 fields=["is_active", "-created_at"], name="posting_active_created_idx"
             ),
+            models.Index(fields=["deadline"], name="posting_deadline_idx"),
+            models.Index(fields=["category"], name="posting_category_idx"),
             models.Index(fields=["work_mode"], name="posting_work_mode_idx"),
             models.Index(fields=["employment_type"], name="posting_type_idx"),
         )
@@ -305,6 +466,52 @@ class JobPosting(models.Model):
 
     def __str__(self):
         return f"{self.title} @ {self.employer.name}"
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or self.SEARCH_SOURCES & set(update_fields):
+            for name, value in self.build_search_columns().items():
+                setattr(self, name, value)
+            if update_fields is not None:
+                kwargs["update_fields"] = [*update_fields, *self.SEARCH_COLUMNS]
+        super().save(*args, **kwargs)
+
+    #: Fields the search columns are built from; ``save(update_fields=...)`` that
+    #: leaves them all out keeps the columns as they are.
+    SEARCH_SOURCES = frozenset(
+        {
+            "title",
+            "description",
+            "requirements",
+            "schedule",
+            "location",
+            "country",
+            "employer",
+            "employer_id",
+        }
+    )
+    SEARCH_COLUMNS = ("search_title", "search_location", "search_text")
+
+    def build_search_columns(self, skill_names: Iterable[str] | None = None) -> dict:
+        """The values of ``SEARCH_COLUMNS`` for this posting."""
+        if skill_names is None:
+            skill_names = self.skills.values_list("name", flat=True) if self.pk else ()
+        return {
+            "search_title": text_search.build_search_title(self.title),
+            "search_location": text_search.build_search_location(
+                self.location, self.country
+            ),
+            "search_text": text_search.build_search_text(
+                title=self.title,
+                employer_name=self.employer.name,
+                skills=skill_names,
+                location=self.location,
+                country=self.country,
+                description=self.description,
+                schedule=self.schedule,
+                requirements=self.requirements,
+            ),
+        }
 
     @property
     def is_open(self) -> bool:
