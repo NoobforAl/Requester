@@ -30,14 +30,17 @@
         <summary>{% trans "More filters" %}</summary>
         <div class="finder__grid">
             {% for field in form %}
-                {% if field.name != "q" and field.name != "location" %}
-                    {% if field.field.widget.input_type == "checkbox" %}
-                        <div class="field field--check">
-                            <label>{{ field }} {{ field.label }}</label>
-                        </div>
-                    {% else %}
-                        {% include "assets/field.html" with field=field %}
-                    {% endif %}
+                {% if field.name != "q" and field.name != "location" and field.field.widget.input_type != "checkbox" %}
+                    {% include "assets/field.html" with field=field %}
+                {% endif %}
+            {% endfor %}
+        </div>
+        <div class="finder__checks">
+            {% for field in form %}
+                {% if field.field.widget.input_type == "checkbox" %}
+                    <div class="field field--check">
+                        <label>{{ field }} {{ field.label }}</label>
+                    </div>
                 {% endif %}
             {% endfor %}
         </div>

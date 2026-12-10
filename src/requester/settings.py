@@ -287,6 +287,28 @@ def _admin_link(model: str, icon: str, title: str, **extra) -> dict:
     }
 
 
+def _tab(title: str, model: str, query: str = "") -> dict:
+    """A quick filter above a changelist: the list again with ``query`` applied."""
+    app, name = model.split(".")
+    link = reverse_lazy(f"admin:{app}_{name}_changelist")
+    return {"title": title, "link": lambda request: f"{link}{query}"}
+
+
+# Same teal as the public site (#0b7a75 is the 600 step); Unfold reads CSS colours.
+_TEAL = {
+    "50": "oklch(97.5% .02 190)",
+    "100": "oklch(94% .04 190)",
+    "200": "oklch(88% .07 190)",
+    "300": "oklch(80% .1 190)",
+    "400": "oklch(70% .11 190)",
+    "500": "oklch(60% .105 190)",
+    "600": "oklch(52% .095 190)",
+    "700": "oklch(45% .082 190)",
+    "800": "oklch(38% .068 190)",
+    "900": "oklch(32% .055 190)",
+    "950": "oklch(24% .04 190)",
+}
+
 UNFOLD = {
     "SITE_TITLE": "Requester admin",
     "SITE_HEADER": "Requester",
@@ -296,6 +318,42 @@ UNFOLD = {
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": True,
     "SHOW_BACK_BUTTON": True,
+    "COLORS": {"primary": _TEAL},
+    "SITE_DROPDOWN": [
+        {"icon": "home", "title": "Home page", "link": "/"},
+        {"icon": "work", "title": "Public job list", "link": "/jobs/"},
+        {"icon": "person_search", "title": "Candidate area", "link": "/candidates/"},
+        {"icon": "apartment", "title": "Employer area", "link": "/employers/"},
+    ],
+    "TABS": [
+        {
+            "models": ["employers.jobposting"],
+            "items": [
+                _tab("All", "employers.jobposting"),
+                _tab("Open", "employers.jobposting", "?state=open"),
+                _tab("Hiring urgently", "employers.jobposting", "?is_urgent__exact=1"),
+                _tab("Hourly", "employers.jobposting", "?pay_period__exact=hour"),
+                _tab("Closed", "employers.jobposting", "?state=closed"),
+            ],
+        },
+        {
+            "models": ["applications.application"],
+            "items": [
+                _tab("All", "applications.application"),
+                _tab("Pending", "applications.application", "?status__exact=pending"),
+                _tab(
+                    "In review", "applications.application", "?status__exact=in_review"
+                ),
+                _tab(
+                    "Shortlisted",
+                    "applications.application",
+                    "?status__exact=shortlisted",
+                ),
+                _tab("Accepted", "applications.application", "?status__exact=accepted"),
+                _tab("Rejected", "applications.application", "?status__exact=rejected"),
+            ],
+        },
+    ],
     "ENVIRONMENT": "requester.admin.environment_callback",
     "SIDEBAR": {
         "show_search": True,

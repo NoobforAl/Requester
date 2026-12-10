@@ -1,6 +1,7 @@
 """Every admin page renders with the Unfold theme, its filters and columns."""
 
 import pytest
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.models import User
 from django.urls import reverse
@@ -157,3 +158,88 @@ def test_posting_search_uses_the_site_search(staff_client, make_employer, make_p
     assert found("developer python") == ["Senior Python developer"]
     assert found("berlin acme") == ["Senior Python developer"]
     assert found("developer") != []
+
+
+@pytest.fixture
+def postings(make_employer, make_posting):
+    employer = make_employer("cafe")
+    return {
+        "open": make_posting(employer, "Open one", is_urgent=True, pay_period="hour"),
+        "closed": make_posting(employer, "Closed one", is_active=False),
+        "expired": make_posting(employer, "Expired one", deadline="2000-01-01"),
+    }
+
+
+def _titles(response) -> set[str]:
+    return {p.title for p in response.context["cl"].result_list}
+
+
+def test_posting_state_filter_follows_the_site_rules(staff_client, postings):
+    url = admin_url(JobPosting, "changelist")
+
+    assert _titles(staff_client.get(url, {"state": "open"})) == {"Open one"}
+    assert _titles(staff_client.get(url, {"state": "closed"})) == {"Closed one"}
+    assert _titles(staff_client.get(url, {"state": "expired"})) == {"Expired one"}
+    assert len(_titles(staff_client.get(url))) == 3
+
+
+def test_changelist_tabs_filter_postings_and_applications(
+    staff_client, postings, some_data
+):
+    url = admin_url(JobPosting, "changelist")
+
+    for query, expected in (
+        ("?is_urgent__exact=1", {"Open one"}),
+        ("?pay_period__exact=hour", {"Open one"}),
+    ):
+        response = staff_client.get(url + query)
+        assert response.status_code == 200
+        assert _titles(response) == expected
+        assert "Hiring urgently" in response.content.decode()  # the tab itself
+
+    applications = admin_url(Application, "changelist")
+    accepted = staff_client.get(applications + "?status__exact=accepted")
+    pending = staff_client.get(applications + "?status__exact=pending")
+    assert accepted.status_code == pending.status_code == 200
+    assert len(accepted.context["cl"].result_list) == 1
+    assert len(pending.context["cl"].result_list) == 0
+
+
+def test_posting_bulk_actions_update_the_postings_and_the_card_cache_key(
+    staff_client, postings
+):
+    url = admin_url(JobPosting, "changelist")
+    posting = postings["open"]
+    before = posting.updated_at
+
+    def run(action: str) -> None:
+        response = staff_client.post(
+            url, {"action": action, "_selected_action": [posting.pk]}
+        )
+        assert response.status_code == 302
+        posting.refresh_from_db()
+
+    run("close_postings")
+    assert not posting.is_active
+    run("reopen_postings")
+    assert posting.is_active
+    run("clear_urgent")
+    assert not posting.is_urgent
+    run("mark_urgent")
+    assert posting.is_urgent
+    assert posting.updated_at > before
+
+
+def test_posting_page_shows_the_sections_and_pay_in_the_list(staff_client, postings):
+    posting = postings["open"]
+    JobPosting.objects.filter(pk=posting.pk).update(salary_min=15, salary_max=18)
+
+    staff_client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+    page = staff_client.get(
+        admin_url(JobPosting, "change", posting.pk)
+    ).content.decode()
+    listing = staff_client.get(admin_url(JobPosting, "changelist")).content.decode()
+
+    for text in ("Pay", "Terms", "Visibility", "Requirements"):
+        assert text in page
+    assert "15 - 18" in listing
