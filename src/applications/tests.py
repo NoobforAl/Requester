@@ -372,6 +372,9 @@ LEGACY_SCHEMA = [
 
 @pytest.fixture
 def legacy_tables():
+    # CREATE TABLE commits implicitly on MariaDB, so a rollback would leave the rows
+    # behind for later tests: the tests using this are transactional (the database
+    # is flushed after them) and the old tables are dropped here.
     boss = User.objects.create_user("boss", "boss@example.com", "pw-12345-xyz")
     sara = User.objects.create_user("sara", "sara@example.com", "pw-12345-xyz")
     stamp = "2024-03-01 10:30:00"
@@ -402,7 +405,15 @@ def legacy_tables():
             [stamp, stamp],
         )
 
+    yield
 
+    names = [statement.split()[2] for statement in LEGACY_SCHEMA]
+    with connection.cursor() as cursor:
+        for name in reversed(names):
+            cursor.execute(f"DROP TABLE {connection.ops.quote_name(name)}")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_legacy_data_is_copied_into_the_renamed_apps(legacy_tables):
     call_command("import_legacy_data")
 
@@ -421,6 +432,7 @@ def test_legacy_data_is_copied_into_the_renamed_apps(legacy_tables):
     assert application.applied_at.year == 2024
 
 
+@pytest.mark.django_db(transaction=True)
 def test_legacy_import_is_idempotent_and_a_noop_on_a_fresh_database(legacy_tables):
     call_command("import_legacy_data")
     call_command("import_legacy_data")

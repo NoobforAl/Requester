@@ -235,6 +235,9 @@ def test_the_migration_merges_skills_that_differ_only_by_case():
     from django.db import connection  # noqa: PLC0415
     from django.db.migrations.executor import MigrationExecutor  # noqa: PLC0415
 
+    if connection.vendor == "mysql":
+        pytest.skip("MariaDB's collation already refuses names that differ by case")
+
     before = [("employers", "0001_initial")]
     after = [("employers", "0002_search_columns_and_indexes")]
     executor = MigrationExecutor(connection)
